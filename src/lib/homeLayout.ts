@@ -28,9 +28,14 @@ export const WIDGET_HOME_LABEL: Record<WidgetHome, string> = {
   fila_fluxo_produtor: 'Fila / Fluxo',
 }
 
+export type ColunasHome = 1 | 2 | 3 | 4
+export type TamanhoWidget = 'normal' | 'largo'
+
 export interface HomeLayoutSalvo {
   ordem: WidgetHome[]
   ocultos: WidgetHome[]
+  colunas: ColunasHome
+  larguras: Partial<Record<WidgetHome, TamanhoWidget>>
 }
 
 export interface HomeStorage {
@@ -62,10 +67,15 @@ export function widgetsPadrao(pessoa: Pessoa): WidgetHome[] {
   return ['alertas_operacionais']
 }
 
+export function colunasPadrao(quantidadeVisivel: number): ColunasHome {
+  if (quantidadeVisivel <= 2 || quantidadeVisivel === 4) return 2
+  return 3
+}
+
 export function layoutPadrao(pessoa: Pessoa): HomeLayoutSalvo {
   const visiveis = widgetsPadrao(pessoa)
   const resto = WIDGETS_HOME.filter((id) => !visiveis.includes(id))
-  return { ordem: [...visiveis, ...resto], ocultos: [...resto] }
+  return { ordem: [...visiveis, ...resto], ocultos: [...resto], colunas: colunasPadrao(visiveis.length), larguras: {} }
 }
 
 export function widgetsVisiveis(layout: HomeLayoutSalvo): WidgetHome[] {
@@ -81,6 +91,10 @@ function ehWidget(valor: string): valor is WidgetHome {
   return (WIDGETS_HOME as readonly string[]).includes(valor)
 }
 
+function ehColunas(valor: unknown): valor is ColunasHome {
+  return valor === 1 || valor === 2 || valor === 3 || valor === 4
+}
+
 export function normalizarLayout(bruto: Partial<HomeLayoutSalvo> | null, pessoa: Pessoa): HomeLayoutSalvo {
   const padrao = layoutPadrao(pessoa)
   if (!bruto?.ordem?.length) return padrao
@@ -89,7 +103,25 @@ export function normalizarLayout(bruto: Partial<HomeLayoutSalvo> | null, pessoa:
     if (!ordem.includes(id)) ordem.push(id)
   }
   const ocultos = (bruto.ocultos ?? []).filter(ehWidget)
-  return { ordem, ocultos }
+  const larguras: Partial<Record<WidgetHome, TamanhoWidget>> = {}
+  for (const [chave, tamanho] of Object.entries(bruto.larguras ?? {})) {
+    if (ehWidget(chave) && (tamanho === 'normal' || tamanho === 'largo')) larguras[chave] = tamanho
+  }
+  const visiveis = ordem.filter((id) => !ocultos.includes(id)).length
+  return {
+    ordem,
+    ocultos,
+    colunas: ehColunas(bruto.colunas) ? bruto.colunas : colunasPadrao(visiveis),
+    larguras,
+  }
+}
+
+export function definirColunas(layout: HomeLayoutSalvo, colunas: ColunasHome): HomeLayoutSalvo {
+  return { ...layout, colunas }
+}
+
+export function definirTamanhoWidget(layout: HomeLayoutSalvo, widget: WidgetHome, tamanho: TamanhoWidget): HomeLayoutSalvo {
+  return { ...layout, larguras: { ...layout.larguras, [widget]: tamanho } }
 }
 
 export function carregarLayoutHome(pessoa: Pessoa, storage: HomeStorage | null = storagePadrao()): HomeLayoutSalvo {

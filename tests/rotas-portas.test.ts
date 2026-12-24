@@ -32,8 +32,8 @@ describe('navegação sequencial das portas no mesmo localStorage', () => {
   it('mantém o menu da equipe em /equipe/solicitar e a porta limpa em /solicitar', () => {
     const adriano = criarEstadoDemo().pessoas.find((p) => p.id === 'eq-adriano')!
     const nav = navDaPessoa(adriano)
-    expect(nav.map((item) => item.label)).toEqual(['Início', 'Solicitar', 'Fila / Fluxo', 'Agenda', 'Escala', 'Locais / Técnica', 'Formaturas', 'Grandes Eventos', 'Relatórios', 'Cadastros'])
-    expect(nav.find((item) => item.label === 'Solicitar')?.to).toBe('/equipe/solicitar')
+    expect(nav.map((item) => item.label)).toEqual(['Início', 'Fila / Fluxo', 'Agenda', 'Escala', 'Locais / Técnica', 'Formaturas', 'Grandes Eventos', 'Relatórios', 'Cadastros'])
+    expect(nav.some((item) => item.label === 'Solicitar')).toBe(false)
     expect(telaDaRota('/equipe/solicitar')).toBe('equipe-solicitar')
     expect(telaDaRota('/solicitar')).toBe('solicitar')
     expect(telaDaRota('/meus-pedidos')).toBe('meus-pedidos')

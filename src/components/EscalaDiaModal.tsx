@@ -7,7 +7,6 @@ import {
   formatDuracao,
   formatHorasPlanilha,
   formatMinutos,
-  horarioPelosEventos,
   idEventoPai,
   intervaloAutomaticoMin,
   metricasDia2026,
@@ -17,7 +16,7 @@ import {
   vincularEventoDia,
 } from '../lib/jornada'
 import { cargasContinuasDoProdutor } from '../lib/scheduleSuggestion'
-import { horariosAposEntrada } from '../lib/escalaHorario'
+import { horariosAposEntrada, jornadaPelosEventos } from '../lib/escalaHorario'
 import { AVISO_BH_TOTVS, rotuloCodigoEscala } from '../lib/visibilidade'
 import { atualizarSolicitacao, upsertEscala } from '../services/store'
 import { useAppState } from '../hooks/useStore'
@@ -50,6 +49,8 @@ export function EscalaDiaModal({
   const [horarioDiferenciado, setHorarioDiferenciado] = useState(Boolean(registro.horarioDiferenciado))
   const [freelancer, setFreelancer] = useState(Boolean(registro.freelancer))
   const [bhLiberadoMin, setBhLiberadoMin] = useState(registro.bhLiberadoMin ?? 0)
+  const [alertaEventos, setAlertaEventos] = useState<string | null>(null)
+  const [horaExtraEventos, setHoraExtraEventos] = useState(false)
 
   const eventos = eventosDoDia(data, state.solicitacoes)
   const selecionados = eventos.filter((e) => {
@@ -166,7 +167,7 @@ export function EscalaDiaModal({
               </div>
               <div className="field">
                 <label>Entrada 1</label>
-                <input className={abrirLocal ? 'entrada-abrir abrir-local' : horarioDiferenciado ? 'horario-diff' : ''} type="time" value={entrada1} disabled={!gestor} onChange={(e) => {
+                <input className={abrirLocal ? 'abrir-local-campo' : horarioDiferenciado ? 'horario-diff' : ''} data-testid="entrada-1" type="time" value={entrada1} disabled={!gestor} onChange={(e) => {
                   const valor = e.target.value
                   const calc = horariosAposEntrada(atual, data, valor)
                   setEntrada1(calc.entrada1)
@@ -244,6 +245,8 @@ export function EscalaDiaModal({
           <div className="kpi"><span className="muted">Presença</span><strong>{formatDuracao(saldo.presencaMin)}</strong></div>
         </div>
         {metricas.alertaDescanso && <div className="badge red">Interjornada menor que 11h</div>}
+        {alertaEventos && <div className="badge red" data-testid="alerta-descanso-eventos">{alertaEventos}</div>}
+        {horaExtraEventos && <div className="badge orange" data-testid="hora-extra-eventos">Hora extra: o evento é mais longo que a jornada do colaborador.</div>}
 
         {cargas.some((c) => c.nivel === 'alta') && (
           <div className="badge orange">Carga alta: cuidando de documentação de {cargas.find((c) => c.nivel === 'alta')?.eventoNome}</div>
@@ -253,13 +256,29 @@ export function EscalaDiaModal({
         <div className="row">
           <strong>Eventos do dia</strong>
           {gestor && (
-            <button className="btn secondary" type="button" onClick={() => {
-              const h = horarioPelosEventos(selecionados)
-              if (!h) return
+            <button className="btn secondary" type="button" data-testid="ajustar-pelos-eventos" onClick={() => {
+              const jornada = jornadaPelosEventos(atual, data, selecionados, state.escala)
+              if (!jornada) return
               setCodigo('trabalho')
-              setEntrada1(h.entrada)
-              setSaida1(h.saida)
-              persistir({ codigo: 'trabalho', entrada1: h.entrada, saida1: h.saida })
+              setEntrada1(jornada.entrada1)
+              setSaida1(jornada.saida1)
+              setEntrada2(jornada.entrada2)
+              setSaida2(jornada.saida2)
+              setIntervaloManual(false)
+              setIntervaloMin(jornada.intervaloMin)
+              setHorarioDiferenciado(jornada.horarioDiferenciado)
+              setAlertaEventos(jornada.alertaDescanso)
+              setHoraExtraEventos(jornada.horaExtra)
+              persistir({
+                codigo: 'trabalho',
+                entrada1: jornada.entrada1,
+                saida1: jornada.saida1,
+                entrada2: jornada.entrada2,
+                saida2: jornada.saida2,
+                intervaloManual: false,
+                intervaloMin: jornada.intervaloMin,
+                horarioDiferenciado: jornada.horarioDiferenciado,
+              })
             }}>Ajustar entrada/saída pelo(s) evento(s)</button>
           )}
         </div>

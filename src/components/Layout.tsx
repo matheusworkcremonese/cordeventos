@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { PAPEL_LABEL } from '../types'
 import { navDaPessoa, podeAcessarRota, rotuloDemo } from '../lib/acesso'
@@ -7,6 +7,8 @@ import { resetDemo, setSessao } from '../services/store'
 import { useAppState, useSessao } from '../hooks/useStore'
 import { isDemoMode } from '../services/store'
 import { assetUrl } from '../lib/assets'
+import { podeCriarEventoDireto } from '../lib/visibilidade'
+import { NovoEventoModal } from './NovoEventoModal'
 
 const TITLES: Record<string, string> = {
   '/': 'Início',
@@ -41,6 +43,8 @@ export function Layout() {
   const title = TITLES[location.pathname] ?? (location.pathname.startsWith('/locais/') ? 'Locais / Técnica' : 'CordEventos')
   const pessoaTela = sessao.papel === 'solicitante' ? (state.pessoas.find((p) => p.id === 'eq-adriano') ?? sessao) : sessao
   const liberado = podeAcessarRota(pessoaTela, location.pathname)
+  const [novoEvento, setNovoEvento] = useState(false)
+  const podeNovoEvento = podeCriarEventoDireto(pessoaTela)
 
   useEffect(() => {
     if (sessao.papel === 'solicitante') setSessao('eq-adriano')
@@ -75,10 +79,15 @@ export function Layout() {
           <p className="brand-sub">CordEventos · Gestão de Eventos</p>
         </div>
         <nav className="nav">
-          {nav.map((item) => (
-            <NavLink key={item.to} to={item.to} end={item.to === '/inicio'} className={({ isActive }) => (isActive ? 'active' : '')}>
-              {item.label}
-            </NavLink>
+          {nav.map((item, indice) => (
+            <span key={item.to} className="nav-bloco">
+              <NavLink to={item.to} end={item.to === '/inicio'} className={({ isActive }) => (isActive ? 'active' : '')}>
+                {item.label}
+              </NavLink>
+              {indice === 0 && podeNovoEvento && (
+                <button className="nav-acao" type="button" data-testid="nav-novo-evento" onClick={() => setNovoEvento(true)}>+ Novo Evento</button>
+              )}
+            </span>
           ))}
         </nav>
         <div className="sidebar-foot">
@@ -93,8 +102,13 @@ export function Layout() {
           <span>CordEventos</span>
         </div>
         <div className="mobile-nav">
-          {nav.map((item) => (
-            <NavLink key={item.to} to={item.to}>{item.label}</NavLink>
+          {nav.map((item, indice) => (
+            <span key={item.to}>
+              <NavLink to={item.to}>{item.label}</NavLink>
+              {indice === 0 && podeNovoEvento && (
+                <button className="nav-acao" type="button" onClick={() => setNovoEvento(true)}>+ Novo Evento</button>
+              )}
+            </span>
           ))}
         </div>
         <header className="topbar">
@@ -137,6 +151,7 @@ export function Layout() {
           )}
         </div>
       </div>
+      {novoEvento && <NovoEventoModal onClose={() => setNovoEvento(false)} />}
     </div>
   )
 }

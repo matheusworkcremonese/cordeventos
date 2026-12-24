@@ -1,10 +1,12 @@
 import { criarEstadoDemo } from '../data/demoSeed'
+import { fichaLocalPadrao } from '../data/locaisInfo'
+import { localPorId } from '../data/catalogs'
 import { completarAcesso } from '../lib/acesso'
 import { desligarPessoa, encerrarFerias, iniciarFerias, pessoaEfetiva } from '../lib/acessosEquipe'
 import { MODELOS_PADRAO } from '../lib/informativos'
 import type { AppState, ControleFormatura, ControleGrandeEvento, FichaLocal, ModeloInformativo, Pessoa, Solicitacao } from '../types'
 
-const KEY = 'cordeventos-v2-state-v5'
+const KEY = 'cordeventos-v2-state-v6'
 
 export function isDemoMode(): boolean {
   const flag = import.meta.env.VITE_DEMO_MODE
@@ -41,7 +43,11 @@ function load(): AppState {
       dataFechamentoBanco: parsed.dataFechamentoBanco || '2027-04-30',
       diasBloqueadosBanco: parsed.diasBloqueadosBanco ?? [],
       portaEntrada: 'equipe',
-      fichasLocal: parsed.fichasLocal ?? criarEstadoDemo().fichasLocal,
+      fichasLocal: (parsed.fichasLocal ?? criarEstadoDemo().fichasLocal).map((ficha) => {
+        if (ficha.riderItens?.length) return ficha
+        const local = localPorId(ficha.localId)
+        return local ? { ...ficha, riderItens: fichaLocalPadrao(local).riderItens } : ficha
+      }),
       formaturas: parsed.formaturas ?? criarEstadoDemo().formaturas,
       grandesEventos: parsed.grandesEventos ?? criarEstadoDemo().grandesEventos,
     }

@@ -1,6 +1,22 @@
-import { minutesToTime, timeToMinutes } from './dates'
-import { horarioDoDia, presencaMin } from './jornada'
+import { addDays, minutesToTime, timeToMinutes } from './dates'
+import { horarioDoDia, presencaMin, registroEfetivo, saidaFinal, totalDescansoMin } from './jornada'
 import type { EscalaDia, Pessoa } from '../types'
+
+export const HOJE_ESCALA = '2027-08-18'
+
+export interface EventoHorarioEscala {
+  horaInicio: string
+  horaFim: string
+  montagemInicio?: string
+  aberturaPortas?: string
+  desmontagem?: string
+}
+
+export interface JornadaPelosEventos extends HorarioCalculado {
+  horaExtra: boolean
+  descansoMin: number | null
+  alertaDescanso: string | null
+}
 
 export interface HorarioCalculado {
   entrada1: string
@@ -83,4 +99,92 @@ export function preencherSemanaColaborador(
 
 export function folgasPadraoSemana(pessoa: Pessoa, dias: string[]): string[] {
   return dias.filter((data) => !horarioDoDia(pessoa, data).trabalha)
+}
+
+export function filtrarMinhaEscala<T extends { id: string }>(equipe: T[], sessaoId: string, somenteMinha: boolean): T[] {
+  return somenteMinha ? equipe.filter((pessoa) => pessoa.id === sessaoId) : equipe
+}
+
+function inicioDoEvento(evento: EventoHorarioEscala): string {
+  return [evento.montagemInicio, evento.aberturaPortas, evento.horaInicio].filter((hora): hora is string => Boolean(hora)).sort()[0] ?? evento.horaInicio
+}
+
+function fimDoEvento(evento: EventoHorarioEscala): string {
+  return [evento.desmontagem, evento.horaFim].filter((hora): hora is string => Boolean(hora)).sort().at(-1) ?? evento.horaFim
+}
+
+export function jornadaPelosEventos(
+  pessoa: Pessoa,
+  data: string,
+  eventos: EventoHorarioEscala[],
+  escala: EscalaDia[],
+): JornadaPelosEventos | null {
+  if (!eventos.length) return null
+  const inicioEv = eventos.map(inicioDoEvento).sort()[0]
+  const fimEv = eventos.map(fimDoEvento).sort().at(-1)!
+  const carga = pessoa.horarioPadrao.cargaDiariaMin
+  const intervalo = pessoa.horarioPadrao.intervaloMin
+  const presenca = carga + intervalo
+  const padrao = horarioDoDia(pessoa, data)
+  const inicioMin = timeToMinutes(inicioEv)
+  const fimMin = timeToMinutes(fimEv)
+  const duracao = Math.max(0, fimMin - inicioMin)
+
+  let entradaMin = inicioMin
+  let saidaAlvo = inicioMin + presenca
+  let horaExtra = false
+
+  if (duracao > carga) {
+    entradaMin = inicioMin
+    saidaAlvo = fimMin
+    horaExtra = true
+  } else if (fimMin > timeToMinutes(padrao.saida) || inicioMin >= 12 * 60) {
+    saidaAlvo = fimMin
+    entradaMin = saidaAlvo - presenca
+    if (entradaMin > inicioMin) {
+      entradaMin = inicioMin
+      saidaAlvo = Math.max(fimMin, entradaMin + presenca)
+      horaExtra = saidaAlvo - entradaMin - intervalo > carga
+    }
+  } else {
+    entradaMin = inicioMin
+    saidaAlvo = entradaMin + presenca
+    if (saidaAlvo < fimMin) {
+      saidaAlvo = fimMin
+      horaExtra = true
+    }
+  }
+
+  let alertaDescanso: string | null = null
+  let descansoMin: number | null = null
+  const anterior = registroEfetivo(pessoa, addDays(data, -1), escala)
+  const trabalhouOntem = (anterior.status ?? (anterior.codigo === 'trabalho' ? 'trabalho' : 'folga')) === 'trabalho' || anterior.codigo === 'trabalho'
+  const saidaAnterior = trabalhouOntem ? saidaFinal(anterior) : undefined
+  if (saidaAnterior) {
+    const minimoMin = timeToMinutes(saidaAnterior) + 11 * 60 - 24 * 60
+    descansoMin = totalDescansoMin(saidaAnterior, minutesToTime(Math.max(0, entradaMin)))
+    if (minimoMin > 0 && entradaMin < minimoMin) {
+      if (minimoMin <= inicioMin) {
+        entradaMin = minimoMin
+        if (!horaExtra) saidaAlvo = Math.max(saidaAlvo, entradaMin + presenca)
+        descansoMin = totalDescansoMin(saidaAnterior, minutesToTime(entradaMin))
+      } else {
+        alertaDescanso = `Descanso abaixo de 11h em relação ao dia anterior — mínimo recomendado às ${minutesToTime(minimoMin)}`
+      }
+    }
+  }
+
+  const entrada1 = minutesToTime(Math.max(0, entradaMin))
+  const base = horariosAposEntrada(pessoa, data, entrada1)
+  const saida2 = minutesToTime(Math.max(timeToMinutes(base.saida2), saidaAlvo, fimMin))
+  if (timeToMinutes(saida2) - timeToMinutes(entrada1) - intervalo > carga) horaExtra = true
+
+  return {
+    ...base,
+    saida2,
+    horarioDiferenciado: entrada1 !== padrao.entrada || saida2 !== padrao.saida,
+    horaExtra,
+    descansoMin,
+    alertaDescanso,
+  }
 }

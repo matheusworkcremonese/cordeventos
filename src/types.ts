@@ -323,11 +323,32 @@ export interface RelatorioLocal {
   texto: string
 }
 
+export const CATEGORIAS_RIDER = [
+  'Sonorização (PA, mesas, microfones)',
+  'Iluminação',
+  'Projeção / Vídeo e Telas',
+  'Palco e Energia (220V)',
+  'Rede, Transmissão e Streaming',
+  'Acessórios e Cabos',
+] as const
+
+export type CategoriaRider = (typeof CATEGORIAS_RIDER)[number]
+
+export interface ItemRiderLocal {
+  id: string
+  categoria: CategoriaRider
+  equipamento: string
+  quantidade: number
+  especificacao: string
+  observacao: string
+}
+
 export interface FichaLocal {
   localId: string
   fotoUrl?: string
   descricao?: string
   rider: string
+  riderItens?: ItemRiderLocal[]
   estoque: ItemEstoqueLocal[]
   manutencao: ChamadoLocal[]
   mobiliario: LayoutMobiliario[]

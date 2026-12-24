@@ -16,7 +16,7 @@ import {
 } from '../lib/jornada'
 import { podeGerirEscala } from '../lib/permissions'
 import { resumoCargaPessoa, sugerirEquipeExecucao } from '../lib/scheduleSuggestion'
-import { folgasPadraoSemana, preencherSemanaColaborador } from '../lib/escalaHorario'
+import { HOJE_ESCALA, filtrarMinhaEscala, folgasPadraoSemana, preencherSemanaColaborador } from '../lib/escalaHorario'
 import { AVISO_BH_TOTVS, podeVerBh, rotuloCodigoEscala } from '../lib/visibilidade'
 import { atualizarSolicitacao, upsertEscala } from '../services/store'
 import { useAppState, useSessao } from '../hooks/useStore'
@@ -35,13 +35,22 @@ export function EscalaPage() {
   const [celula, setCelula] = useState<{ pessoa: Pessoa; data: string } | null>(null)
   const [editando, setEditando] = useState<Pessoa | null>(null)
   const [semanaPessoa, setSemanaPessoa] = useState<Pessoa | null>(null)
+  const [somenteMinha, setSomenteMinha] = useState(false)
   const verBh = podeVerBh(sessao)
   const semana = startOfWeekMonday(cursor)
   const dias = Array.from({ length: 7 }, (_, i) => addDays(semana, i))
-  const equipe = state.pessoas.filter((p) => ['produtor', 'tecnico', 'responsavel_escala', 'coordenador'].includes(p.papel))
-    .filter((p) => !campus || p.campus === campus || p.campus === 'Ambos')
-  const equipeDia = state.pessoas.filter((p) => ['produtor', 'tecnico', 'responsavel_escala', 'coordenador'].includes(p.papel))
-    .filter((p) => p.campus === campusDia || p.campus === 'Ambos')
+  const equipe = filtrarMinhaEscala(
+    state.pessoas.filter((p) => ['produtor', 'tecnico', 'responsavel_escala', 'coordenador'].includes(p.papel))
+      .filter((p) => !campus || p.campus === campus || p.campus === 'Ambos'),
+    sessao.id,
+    somenteMinha,
+  )
+  const equipeDia = filtrarMinhaEscala(
+    state.pessoas.filter((p) => ['produtor', 'tecnico', 'responsavel_escala', 'coordenador'].includes(p.papel))
+      .filter((p) => p.campus === campusDia || p.campus === 'Ambos'),
+    sessao.id,
+    somenteMinha,
+  )
   const evento = state.solicitacoes.find((s) => s.id === eventoId) ?? state.solicitacoes.find((s) => s.data === cursor)
   const sugestoes = useMemo(() => {
     if (!evento) return []
@@ -78,6 +87,8 @@ export function EscalaPage() {
         <button className={`btn ${vista === 'semanal' ? '' : 'secondary'}`} type="button" onClick={() => setVista('semanal')}>Semanal</button>
         <button className={`btn ${vista === 'dia' ? '' : 'secondary'}`} type="button" data-testid="vista-dia-campus" onClick={() => setVista('dia')}>Dia × Campus</button>
         <input type="date" value={cursor} onChange={(e) => setCursor(e.target.value)} />
+        <button className="btn secondary" type="button" data-testid="escala-hoje" onClick={() => setCursor(HOJE_ESCALA)}>Hoje</button>
+        <button className={`btn ${somenteMinha ? '' : 'secondary'}`} type="button" data-testid="minha-escala" onClick={() => setSomenteMinha((v) => !v)}>Minha escala</button>
         <span className="muted">Semana de {formatDateBR(semana)}</span>
         <select value={campus} onChange={(e) => setCampus(e.target.value as Campus | '')}>
           <option value="">Campus</option>
@@ -127,7 +138,7 @@ export function EscalaPage() {
                         onClick={() => setCelula({ pessoa: p, data: d })}
                       >
                         <strong>{reg.codigo ? rotuloCodigoEscala(reg.codigo, verBh, CODIGO_ESCALA_LABEL[reg.codigo]) : rotuloStatus(status, verBh)}</strong>
-                        {status === 'trabalho' && <span className={`muted ${reg.abrirLocal ? 'entrada-abrir abrir-local' : ''} ${reg.horarioDiferenciado ? 'horario-diff' : ''}`}>{reg.turno} · {reg.entrada1}</span>}
+                        {status === 'trabalho' && <span className={`${reg.abrirLocal ? 'abrir-local' : 'muted'} ${reg.horarioDiferenciado ? 'horario-diff' : ''}`}>{reg.turno} · {reg.entrada1}</span>}
                         {reg.freelancer && <span className="badge roxo">Freelancer</span>}
                         {verBh && <span className={carga.includes('Carga alta') ? 'carga-chip alta' : 'carga-chip'}>{formatHorasPlanilha(metricas.horasAMaisMin)}</span>}
                       </button>
@@ -184,7 +195,7 @@ export function EscalaPage() {
                         {reg.freelancer && <span className="badge roxo">Freelancer</span>}
                       </td>
                       <td>{reg.status === 'trabalho' ? (reg.turno ?? '—') : (reg.codigo ? rotuloCodigoEscala(reg.codigo, verBh, CODIGO_ESCALA_LABEL[reg.codigo]) : '—')}</td>
-                      <td className={reg.status === 'trabalho' && reg.abrirLocal ? 'entrada-abrir abrir-local' : reg.status === 'trabalho' && reg.horarioDiferenciado ? 'horario-diff' : ''}>{reg.status === 'trabalho' ? (reg.entrada1 ?? '—') : '—'}</td>
+                      <td className={`${reg.status === 'trabalho' && reg.abrirLocal ? 'abrir-local' : ''} ${reg.status === 'trabalho' && reg.horarioDiferenciado ? 'horario-diff' : ''}`}>{reg.status === 'trabalho' ? (reg.entrada1 ?? '—') : '—'}</td>
                       <td>{reg.status === 'trabalho' ? (reg.saida1 ?? '—') : '—'}</td>
                       <td>{reg.status === 'trabalho' ? (reg.entrada2 ?? '—') : '—'}</td>
                       <td>{reg.status === 'trabalho' ? (reg.saida2 ?? '—') : '—'}</td>

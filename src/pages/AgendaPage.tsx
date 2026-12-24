@@ -102,7 +102,6 @@ export function AgendaPage() {
         pessoas={state.pessoas}
         escala={state.escala}
         onAbrir={setAberto}
-        recolhidoPorPadrao
       />
 
       {vista === 'mensal' && (

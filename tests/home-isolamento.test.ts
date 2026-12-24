@@ -66,6 +66,8 @@ describe('personalização da Home', () => {
 
     const restaurado = restaurarLayoutHome(tecnico, storage)
     expect(widgetsVisiveis(restaurado)).toEqual(widgetsPadrao(tecnico))
+    expect(restaurado.colunas).toBe(3)
+    expect(restaurado.larguras).toEqual({})
     expect(storage.getItem(`cordeventos-v2-home-${tecnico.id}`)).toBeNull()
   })
 })

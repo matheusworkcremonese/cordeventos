@@ -21,7 +21,11 @@ export function FilaPage() {
 
   return (
     <div className="stack">
-      {podeCriarEventoDireto(sessao) && <button className="btn" type="button" data-testid="novo-evento" onClick={() => setNovoEvento(true)}>+ Novo Evento</button>}
+      {podeCriarEventoDireto(sessao) && (
+        <div className="acoes-pagina">
+          <button className="btn" type="button" data-testid="novo-evento" onClick={() => setNovoEvento(true)}>+ Novo Evento</button>
+        </div>
+      )}
       <AlertasResumo
         eventos={visiveis}
         bufferMontagemMin={state.bufferMontagemMin}

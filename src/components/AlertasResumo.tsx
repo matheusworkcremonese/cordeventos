@@ -22,7 +22,7 @@ export function AlertasResumo({
   pessoas,
   escala,
   onAbrir,
-  recolhidoPorPadrao = false,
+  recolhidoPorPadrao = true,
 }: {
   eventos: Solicitacao[]
   bufferMontagemMin: number
@@ -44,11 +44,21 @@ export function AlertasResumo({
     .sort((a, b) => ordem[a.tipo] - ordem[b.tipo])
   if (!alertas.length) return null
 
-  const limite = expandido ? 8 : 3
+  const limite = expandido ? Math.max(8, visiveis.length) : 3
+  const ocultos = Math.max(0, visiveis.length - Math.min(limite, visiveis.length))
   return (
     <div className={`card stack alertas-resumo ${expandido ? '' : 'recolhido'}`} data-testid="alertas-resumo">
       <div className="row" style={{ justifyContent: 'space-between' }}>
-        <strong>Alertas · {alertas.length}</strong>
+        <div className="row">
+          <strong>Alertas</strong>
+          {alertas.length > 3 ? (
+            <span className="badge alertas-qtd" data-testid="alertas-quantidade">
+              {alertas.length} alertas{!expandido && ocultos > 0 ? ` · +${ocultos} ocultos` : ''}
+            </span>
+          ) : (
+            <span className="muted">{alertas.length}</span>
+          )}
+        </div>
         <div className="row">
           {expandido && TIPOS.map((t) => (
             <button
@@ -60,11 +70,9 @@ export function AlertasResumo({
               {t.label}
             </button>
           ))}
-          {recolhidoPorPadrao && (
-            <button className="btn secondary" type="button" data-testid="expandir-alertas" onClick={() => setExpandido((v) => !v)}>
-              {expandido ? 'Recolher alertas' : 'Expandir / Maximizar alertas'}
-            </button>
-          )}
+          <button className="btn secondary" type="button" data-testid="expandir-alertas" onClick={() => setExpandido((v) => !v)}>
+            {expandido ? 'Minimizar' : 'Expandir / Minimizar'}
+          </button>
         </div>
       </div>
       <div className="stack alertas-lista">

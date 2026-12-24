@@ -69,8 +69,11 @@ export function podeVerGrandesEventos(pessoa: Pessoa): boolean {
   return designadoGrandesPadrao(pessoa)
 }
 
+const TECNICOS_SEM_NOVO_EVENTO = new Set(['eq-16', 'eq-18', 'eq-06', 'eq-15', 'eq-14', 'eq-02'])
+
 export function podeCriarEventoDireto(pessoa: Pessoa): boolean {
   if (pausado(pessoa)) return false
+  if (pessoa.papel === 'tecnico' || TECNICOS_SEM_NOVO_EVENTO.has(pessoa.id)) return false
   return pessoa.papel === 'produtor' || pessoa.papel === 'coordenador' || pessoa.gerenciaAcessos
 }
 

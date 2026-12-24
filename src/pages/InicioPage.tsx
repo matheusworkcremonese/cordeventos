@@ -19,11 +19,14 @@ import {
   WIDGET_HOME_LABEL,
   alternarWidget,
   carregarLayoutHome,
+  definirColunas,
+  definirTamanhoWidget,
   layoutPersonalizado,
   moverWidget,
   restaurarLayoutHome,
   salvarLayoutHome,
   widgetsVisiveis,
+  type ColunasHome,
   type HomeLayoutSalvo,
 } from '../lib/homeLayout'
 import { STATUS_LABEL, type Solicitacao } from '../types'
@@ -41,6 +44,7 @@ export function InicioPage() {
   const [lembretes, setLembretes] = useState<LembreteGestao[]>(() => carregarLembretes(sessao.id))
   const [novoLembrete, setNovoLembrete] = useState('')
   const [novoEvento, setNovoEvento] = useState(false)
+  const [alertasAbertos, setAlertasAbertos] = useState(false)
   const visiveis = widgetsVisiveis(layout)
 
   useEffect(() => {
@@ -68,7 +72,7 @@ export function InicioPage() {
     <div className="stack" data-testid="inicio-equipe">
       <div className="home-topo">
         <p className="muted">Olá, {sessao.apelido}. Estes são os recortes do seu dia.</p>
-        <div className="row">
+        <div className="acoes-pagina">
           {podeCriarEventoDireto(sessao) && <button className="btn" type="button" data-testid="novo-evento" onClick={() => setNovoEvento(true)}>+ Novo Evento</button>}
           <button className="btn secondary" type="button" data-testid="personalizar-inicio" onClick={() => setPersonalizar(true)}>
             Personalizar Início
@@ -76,9 +80,9 @@ export function InicioPage() {
         </div>
       </div>
 
-      <div className="home-grid">
+      <div className={`home-grid cols-${layout.colunas}`} data-testid="home-grid" data-colunas={layout.colunas}>
         {visiveis.map((widget) => (
-          <section key={widget} className="card home-card" data-testid={`widget-${widget}`}>
+          <section key={widget} className={`card home-card ${layout.larguras[widget] === 'largo' && layout.colunas > 1 ? 'largo' : ''}`} data-testid={`widget-${widget}`}>
             <h2>{WIDGET_HOME_LABEL[widget]}</h2>
             {widget === 'minha_escala' && (
               <>
@@ -130,14 +134,28 @@ export function InicioPage() {
             )}
             {widget === 'alertas_operacionais' && (
               alertas.length ? (
-                <ul className="home-list">
-                  {alertas.slice(0, 6).map((alerta) => (
-                    <li key={alerta.id}>
-                      <strong>{alerta.titulo}</strong>
-                      <span>{alerta.detalhe}</span>
-                    </li>
-                  ))}
-                </ul>
+                <div className="stack" data-testid="alertas-inicio">
+                  <div className="row">
+                    {alertas.length > 3 && (
+                      <span className="badge alertas-qtd" data-testid="alertas-inicio-quantidade">
+                        {alertas.length} alertas{!alertasAbertos ? ` · +${alertas.length - 3} ocultos` : ''}
+                      </span>
+                    )}
+                    {alertas.length > 3 && (
+                      <button className="btn secondary" type="button" data-testid="expandir-alertas-inicio" onClick={() => setAlertasAbertos((v) => !v)}>
+                        {alertasAbertos ? 'Minimizar' : 'Expandir / Minimizar'}
+                      </button>
+                    )}
+                  </div>
+                  <ul className="home-list">
+                    {alertas.slice(0, alertasAbertos ? alertas.length : 3).map((alerta) => (
+                      <li key={alerta.id}>
+                        <strong>{alerta.titulo}</strong>
+                        <span>{alerta.detalhe}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               ) : <p className="muted">Nenhum alerta ativo.</p>
             )}
             {widget === 'lembretes_gestao' && (
@@ -197,7 +215,21 @@ export function InicioPage() {
           <div className="drawer-backdrop" onClick={() => setPersonalizar(false)} />
           <aside className="drawer stack" data-testid="painel-personalizar">
             <h2>Personalizar Início</h2>
-            <p className="muted">Ative, oculte e reordene. A escolha fica salva neste usuário.</p>
+            <p className="muted">Ative, oculte, reordene e escolha a grade. A escolha fica salva neste usuário.</p>
+            <div className="field">
+              <label htmlFor="home-colunas">Disposição do layout</label>
+              <select
+                id="home-colunas"
+                data-testid="home-colunas"
+                value={layout.colunas}
+                onChange={(e) => gravar(definirColunas(layout, Number(e.target.value) as ColunasHome))}
+              >
+                <option value={2}>2 colunas</option>
+                <option value={3}>3 colunas</option>
+                <option value={4}>4 colunas</option>
+                <option value={1}>Lista (1 coluna)</option>
+              </select>
+            </div>
             {layout.ordem.map((widget) => (
               <div key={widget} className="home-pref">
                 <label>
@@ -209,6 +241,15 @@ export function InicioPage() {
                   {WIDGET_HOME_LABEL[widget]}
                 </label>
                 <div className="row">
+                  <select
+                    aria-label={`Tamanho de ${WIDGET_HOME_LABEL[widget]}`}
+                    data-testid={`tamanho-${widget}`}
+                    value={layout.larguras[widget] ?? 'normal'}
+                    onChange={(e) => gravar(definirTamanhoWidget(layout, widget, e.target.value === 'largo' ? 'largo' : 'normal'))}
+                  >
+                    <option value="normal">Normal</option>
+                    <option value="largo">Largo — 2 colunas</option>
+                  </select>
                   <button className="btn secondary" type="button" onClick={() => gravar(moverWidget(layout, widget, -1))}>Subir</button>
                   <button className="btn secondary" type="button" onClick={() => gravar(moverWidget(layout, widget, 1))}>Descer</button>
                 </div>

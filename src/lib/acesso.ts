@@ -86,8 +86,8 @@ export function navDaPessoa(pessoa: Pessoa): { to: string; label: string }[] {
       { to: '/meus-pedidos', label: 'Meus pedidos' },
     ]
   }
-  const items = GUIAS_APP.filter((g) => guias.includes(g.id)).map((g) => ({
-    to: g.id === 'solicitar' ? '/equipe/solicitar' : g.rota,
+  const items = GUIAS_APP.filter((g) => g.id !== 'solicitar' && guias.includes(g.id)).map((g) => ({
+    to: g.rota,
     label: g.label,
   }))
   return [{ to: '/inicio', label: 'Início' }, ...items]

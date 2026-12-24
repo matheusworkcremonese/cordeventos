@@ -2,10 +2,11 @@ import { useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { catalogs, localPorId } from '../data/catalogs'
 import { fichaLocalPadrao, infoDoLocal, locaisParaEquipe } from '../data/locaisInfo'
+import { exportarRiderPdf } from '../lib/riderPdf'
 import { podeEditarAbaLocal, podeVerLocaisTecnica } from '../lib/visibilidade'
 import { atualizarFichaLocal } from '../services/store'
 import { useAppState, useSessao } from '../hooks/useStore'
-import type { AbaLocalTecnica, FichaLocal } from '../types'
+import { CATEGORIAS_RIDER, type AbaLocalTecnica, type CategoriaRider, type FichaLocal, type ItemRiderLocal } from '../types'
 
 const ABAS: { id: AbaLocalTecnica; label: string }[] = [
   { id: 'rider', label: 'Rider' },
@@ -72,9 +73,26 @@ function FichaLocalView({ localId, onVoltar }: { localId: string; onVoltar: () =
   const info = infoDoLocal({ ...local, fotoUrl: ficha.fotoUrl, descricao: ficha.descricao })
   const podeEditar = podeEditarAbaLocal(sessao, aba)
   const podeFoto = sessao.papel === 'tecnico' || sessao.papel === 'coordenador' || sessao.papel === 'responsavel_escala'
+  const [editandoFicha, setEditandoFicha] = useState(false)
+  const [fotoUrl, setFotoUrl] = useState(ficha.fotoUrl ?? '')
+  const [descricao, setDescricao] = useState(ficha.descricao ?? info.descricao)
+  const [salvo, setSalvo] = useState(false)
+  const [riderSalvo, setRiderSalvo] = useState(false)
+  const riderItens = ficha.riderItens?.length ? ficha.riderItens : fichaLocalPadrao(local).riderItens ?? []
 
   function gravar(patch: Partial<FichaLocal>) {
-    atualizarFichaLocal(localId, { ...ficha, ...patch })
+    atualizarFichaLocal(localId, { ...ficha, riderItens, ...patch })
+  }
+
+  function salvarFicha() {
+    gravar({ fotoUrl: fotoUrl || undefined, descricao })
+    setEditandoFicha(false)
+    setSalvo(true)
+    window.setTimeout(() => setSalvo(false), 2000)
+  }
+
+  function atualizarItem(id: string, patch: Partial<ItemRiderLocal>) {
+    gravar({ riderItens: riderItens.map((item) => item.id === id ? { ...item, ...patch } : item) })
   }
 
   return (
@@ -85,18 +103,32 @@ function FichaLocalView({ localId, onVoltar }: { localId: string; onVoltar: () =
         <div>
           <h2>{local.nome}</h2>
           <p className="muted">{local.campus} · {local.capacidade} lugares</p>
-          <p>{info.descricao}</p>
-          {podeFoto && (
-            <div className="grid-2">
-              <div className="field"><label>URL da foto</label><input value={ficha.fotoUrl ?? ''} onChange={(e) => gravar({ fotoUrl: e.target.value })} /></div>
-              <div className="field"><label>Enviar foto</label><input type="file" accept="image/*" onChange={(e) => {
+          <p data-testid="descricao-local">{info.descricao}</p>
+          {podeFoto && !editandoFicha && (
+            <div className="acoes-pagina">
+              <button className="btn secondary" type="button" data-testid="editar-ficha-local" onClick={() => {
+                setFotoUrl(ficha.fotoUrl ?? '')
+                setDescricao(ficha.descricao ?? info.descricao)
+                setEditandoFicha(true)
+              }}>Editar</button>
+              {salvo && <span className="badge green" data-testid="ficha-salva">Salvo</span>}
+            </div>
+          )}
+          {podeFoto && editandoFicha && (
+            <div className="grid-2" data-testid="editor-ficha-local">
+              <div className="field"><label>URL da foto</label><input data-testid="url-foto-local" value={fotoUrl} onChange={(e) => setFotoUrl(e.target.value)} /></div>
+              <div className="field"><label>Enviar foto</label><input data-testid="upload-foto-local" type="file" accept="image/*" onChange={(e) => {
                 const arquivo = e.target.files?.[0]
                 if (!arquivo) return
                 const leitor = new FileReader()
-                leitor.onload = () => gravar({ fotoUrl: String(leitor.result || '') })
+                leitor.onload = () => setFotoUrl(String(leitor.result || ''))
                 leitor.readAsDataURL(arquivo)
               }} /></div>
-              <div className="field" style={{ gridColumn: '1 / -1' }}><label>Descrição</label><textarea rows={2} value={ficha.descricao ?? ''} onChange={(e) => gravar({ descricao: e.target.value })} /></div>
+              <div className="field" style={{ gridColumn: '1 / -1' }}><label>Breve descrição</label><textarea data-testid="descricao-local-edit" rows={3} value={descricao} onChange={(e) => setDescricao(e.target.value)} /></div>
+              <div className="acoes-pagina">
+                <button className="btn" type="button" data-testid="salvar-ficha-local" onClick={salvarFicha}>Salvar</button>
+                <button className="btn secondary" type="button" onClick={() => setEditandoFicha(false)}>Cancelar</button>
+              </div>
             </div>
           )}
         </div>
@@ -108,8 +140,61 @@ function FichaLocalView({ localId, onVoltar }: { localId: string; onVoltar: () =
       </div>
       {!podeEditar && <p className="muted" data-testid="local-somente-leitura">Somente leitura nesta aba. Produtores editam apenas Mobiliário.</p>}
       {aba === 'rider' && (
-        <div className="card">
-          <textarea rows={5} disabled={!podeEditar} value={ficha.rider} onChange={(e) => gravar({ rider: e.target.value })} />
+        <div className="card stack" data-testid="rider-estruturado">
+          <div className="acoes-pagina">
+            <button className="btn secondary" type="button" data-testid="exportar-rider-pdf" onClick={() => exportarRiderPdf(local, info.descricao, info.fotoUrl, riderItens)}>Exportar Rider em PDF</button>
+            {podeEditar && (
+              <>
+                <button className="btn" type="button" data-testid="adicionar-item-rider" onClick={() => gravar({
+                  riderItens: [...riderItens, {
+                    id: crypto.randomUUID(),
+                    categoria: CATEGORIAS_RIDER[0],
+                    equipamento: 'Novo equipamento',
+                    quantidade: 1,
+                    especificacao: '',
+                    observacao: '',
+                  }],
+                })}>Adicionar equipamento</button>
+                <button className="btn secondary" type="button" data-testid="salvar-rider" onClick={() => {
+                  gravar({ riderItens })
+                  setRiderSalvo(true)
+                  window.setTimeout(() => setRiderSalvo(false), 2000)
+                }}>Salvar rider</button>
+                {riderSalvo && <span className="badge green" data-testid="rider-salvo">Salvo</span>}
+              </>
+            )}
+          </div>
+          {CATEGORIAS_RIDER.map((categoria) => {
+            const itens = riderItens.filter((item) => item.categoria === categoria)
+            if (!itens.length && !podeEditar) return null
+            return (
+              <div key={categoria} className="stack">
+                <h3>{categoria}</h3>
+                <div className="table-wrap">
+                <table className="rider-tabela">
+                  <thead><tr><th>Categoria</th><th>Equipamento</th><th>Qtd</th><th>Especificação / Modelo</th><th>Observação</th>{podeEditar && <th></th>}</tr></thead>
+                  <tbody>
+                    {itens.map((item) => (
+                      <tr key={item.id}>
+                        <td>{podeEditar ? (
+                          <select value={item.categoria} onChange={(e) => atualizarItem(item.id, { categoria: e.target.value as CategoriaRider })}>
+                            {CATEGORIAS_RIDER.map((opcao) => <option key={opcao}>{opcao}</option>)}
+                          </select>
+                        ) : item.categoria}</td>
+                        <td>{podeEditar ? <input value={item.equipamento} onChange={(e) => atualizarItem(item.id, { equipamento: e.target.value })} /> : item.equipamento}</td>
+                        <td>{podeEditar ? <input type="number" value={item.quantidade} onChange={(e) => atualizarItem(item.id, { quantidade: Number(e.target.value) })} /> : item.quantidade}</td>
+                        <td>{podeEditar ? <input value={item.especificacao} onChange={(e) => atualizarItem(item.id, { especificacao: e.target.value })} /> : item.especificacao}</td>
+                        <td>{podeEditar ? <input value={item.observacao} onChange={(e) => atualizarItem(item.id, { observacao: e.target.value })} /> : item.observacao}</td>
+                        {podeEditar && <td><button className="btn secondary" type="button" onClick={() => gravar({ riderItens: riderItens.filter((atual) => atual.id !== item.id) })}>Remover</button></td>}
+                      </tr>
+                    ))}
+                    {!itens.length && <tr><td colSpan={podeEditar ? 6 : 5} className="muted">Nenhum item nesta categoria.</td></tr>}
+                  </tbody>
+                </table>
+                </div>
+              </div>
+            )
+          })}
         </div>
       )}
       {aba === 'estoque' && (
