@@ -57,6 +57,19 @@ export function AgendaPage() {
     return eventosDoDia(dia, eventos)
   }
 
+  const [linkCopiado, setLinkCopiado] = useState(false)
+
+  async function copiarLinkSetores() {
+    const url = `${window.location.origin}${window.location.pathname}#/agenda-setores`
+    try {
+      await navigator.clipboard.writeText(url)
+    } catch {
+      window.prompt('Copie o link da agenda para outros setores', url)
+    }
+    setLinkCopiado(true)
+    window.setTimeout(() => setLinkCopiado(false), 2000)
+  }
+
   return (
     <div className="stack">
       <div className="row">
@@ -64,6 +77,9 @@ export function AgendaPage() {
         <button className={`btn ${vista === 'semanal' ? '' : 'secondary'}`} type="button" onClick={() => setVista('semanal')}>Semanal</button>
         <button className={`btn ${vista === 'diaria' ? '' : 'secondary'}`} type="button" onClick={() => setVista('diaria')}>Diária</button>
         <input type="date" value={cursor} onChange={(e) => setCursor(e.target.value)} />
+        <button className="btn secondary" type="button" onClick={() => { void copiarLinkSetores() }}>
+          {linkCopiado ? 'Link copiado' : 'Copiar link (Outros Setores)'}
+        </button>
       </div>
       <div className="filters">
         <select value={campus} onChange={(e) => setCampus(e.target.value)}><option value="">Campus</option>{catalogs.campi.map((c) => <option key={c}>{c}</option>)}</select>

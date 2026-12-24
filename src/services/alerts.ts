@@ -163,7 +163,8 @@ export function alertasDoEvento(
       })
     }
   }
-  const montagemSemHora = Boolean(evento.respostas?.precisaMontagem) && !evento.montagemInicio
+  const pediuMontagem = evento.respostas?.precisaMontagem === true || evento.respostas?.precisaMontagem === 'Sim'
+  const montagemSemHora = pediuMontagem && !evento.montagemInicio
     || (evento.subatividades ?? []).some((s) => (s.tipo === 'montagem' || s.tipo === 'ensaio') && !s.horaInicio)
   const onetSemHora = Boolean(evento.respostas?.onet) && !evento.montagemInicio && !evento.horaInicio
   if ((montagemSemHora || onetSemHora) && ['confirmado', 'produtor_definido', 'aguardando_produtor'].includes(evento.status)) {

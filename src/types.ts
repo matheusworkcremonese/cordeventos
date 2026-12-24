@@ -6,6 +6,20 @@ export type Papel =
   | 'tecnico'
   | 'solicitante'
 
+export type StatusAcesso = 'ativo' | 'ferias' | 'desligado'
+export type OrigemPedido = 'interno' | 'externo'
+export type PortaEntrada = 'equipe' | 'externo' | 'setor'
+
+export interface AcessoAntesFerias {
+  guiasLiberadas: GuiaApp[]
+  podeDefinirProdutor: boolean
+  podeGerirEscala: boolean
+  podeTriar: boolean
+  gerenciaAcessos: boolean
+  podeCriar: boolean
+  podeEditar: boolean
+}
+
 export type GuiaApp = 'solicitar' | 'fila' | 'agenda' | 'escala' | 'relatorios' | 'cadastros'
 
 export const GUIAS_APP: { id: GuiaApp; label: string; rota: string }[] = [
@@ -143,6 +157,11 @@ export interface Pessoa {
   observacaoFuncional?: string
   diasAula?: DiaAula[]
   bhLiberadoSabado?: boolean
+  statusAcesso?: StatusAcesso
+  feriasInicio?: string
+  feriasFim?: string
+  delegadoParaId?: string
+  acessoAntesFerias?: AcessoAntesFerias
 }
 
 export interface HistoricoItem {
@@ -154,8 +173,36 @@ export interface HistoricoItem {
   detalhe: string
 }
 
+export interface LinhaProgramacao {
+  nome: string
+  data: string
+  inicio: string
+  fim: string
+  local: string
+  palestrante: string
+  mediador: string
+}
+
+export interface LinhaCorpoDocente {
+  ra: string
+  nome: string
+  email: string
+  tipoParticipacao: string
+  cargaHoraria: string
+}
+
+export interface LinhaFornecedor {
+  empresa: string
+  funcionarios: string
+  rg: string
+  modeloPlaca: string
+  horarioChegada: string
+}
+
+export type IntakeValue = string | number | boolean | string[] | LinhaProgramacao[] | LinhaCorpoDocente[] | LinhaFornecedor[]
+
 export interface IntakeAnswers {
-  [key: string]: string | number | boolean | string[] | undefined
+  [key: string]: IntakeValue | undefined
 }
 
 export interface Solicitacao {
@@ -216,6 +263,15 @@ export interface Solicitacao {
   subatividades?: SubatividadeEvento[]
   checklistInscricao?: Record<string, boolean>
   checklistFormatura?: Record<string, boolean>
+  promocao?: string
+  unidadeResponsavel?: string
+  participantesExternos?: number
+  criarSite?: boolean
+  programacaoEvento?: LinhaProgramacao[]
+  corpoDocente?: LinhaCorpoDocente[]
+  fornecedores?: LinhaFornecedor[]
+  formularioOficial?: IntakeAnswers
+  origem?: OrigemPedido
 }
 
 export interface ModeloInformativo {
@@ -261,6 +317,7 @@ export interface AppState {
   modelosInformativo: ModeloInformativo[]
   dataFechamentoBanco: string
   diasBloqueadosBanco: string[]
+  portaEntrada?: PortaEntrada
 }
 
 export const STATUS_LABEL: Record<StatusFluxo, string> = {

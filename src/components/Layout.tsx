@@ -1,7 +1,8 @@
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { PAPEL_LABEL } from '../types'
 import { navDaPessoa, podeAcessarRota, rotuloDemo } from '../lib/acesso'
-import { resetDemo, setSessao } from '../services/store'
+import { PORTA_EXTERNO, PORTA_SETOR } from '../lib/acessosEquipe'
+import { resetDemo, setPortaEntrada, setSessao } from '../services/store'
 import { useAppState, useSessao } from '../hooks/useStore'
 import { isDemoMode } from '../services/store'
 import { assetUrl } from '../lib/assets'
@@ -17,8 +18,10 @@ const TITLES: Record<string, string> = {
 }
 
 const PERFIS_DEMO = [
-  { id: 'eq-sol', label: 'Solicitante (Intranet)' },
-  { id: 'eq-adriano', label: 'Coordenador/Gestor' },
+  { id: 'eq-adriano', label: 'Equipe (cadastrada)' },
+  { id: 'eq-sol', label: 'Solicitante Interno (Intranet)' },
+  { id: PORTA_EXTERNO, label: 'Solicitante Externo (Público)' },
+  { id: PORTA_SETOR, label: 'Setor Parceiro (Somente Leitura)' },
   { id: 'eq-09', label: 'Triagem' },
   { id: 'eq-19', label: 'Produtor' },
   { id: 'eq-16', label: 'Técnico' },
@@ -33,7 +36,20 @@ export function Layout() {
   const title = TITLES[location.pathname] ?? 'CordEventos'
   const liberado = podeAcessarRota(sessao, location.pathname)
 
+  if (state.portaEntrada === 'externo') return <Navigate to="/externo" replace />
+  if (state.portaEntrada === 'setor') return <Navigate to="/agenda-setores" replace />
+
   function trocarPerfil(id: string) {
+    if (id === PORTA_EXTERNO) {
+      setPortaEntrada('externo')
+      navigate('/externo')
+      return
+    }
+    if (id === PORTA_SETOR) {
+      setPortaEntrada('setor')
+      navigate('/agenda-setores')
+      return
+    }
     setSessao(id)
     const pessoa = state.pessoas.find((p) => p.id === id)
     if (pessoa && !podeAcessarRota(pessoa, location.pathname)) {

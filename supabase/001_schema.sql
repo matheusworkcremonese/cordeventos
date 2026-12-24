@@ -530,6 +530,30 @@ ALTER TABLE solicitacoes ADD COLUMN IF NOT EXISTS horario_observacao text;
 ALTER TABLE solicitacoes ADD COLUMN IF NOT EXISTS checklist_inscricao jsonb NOT NULL DEFAULT '{}'::jsonb;
 ALTER TABLE solicitacoes ADD COLUMN IF NOT EXISTS checklist_formatura jsonb NOT NULL DEFAULT '{}'::jsonb;
 
+-- Formulário oficial de reserva (páginas 1 a 9). O modo demo continua em respostas JSON.
+ALTER TABLE solicitacoes ADD COLUMN IF NOT EXISTS promocao text;
+ALTER TABLE solicitacoes ADD COLUMN IF NOT EXISTS unidade_responsavel text;
+ALTER TABLE solicitacoes ADD COLUMN IF NOT EXISTS participantes_externos integer;
+ALTER TABLE solicitacoes ADD COLUMN IF NOT EXISTS criar_site boolean NOT NULL DEFAULT false;
+ALTER TABLE solicitacoes ADD COLUMN IF NOT EXISTS formulario_oficial jsonb NOT NULL DEFAULT '{}'::jsonb;
+ALTER TABLE solicitacoes ADD COLUMN IF NOT EXISTS programacao_evento jsonb NOT NULL DEFAULT '[]'::jsonb;
+ALTER TABLE solicitacoes ADD COLUMN IF NOT EXISTS corpo_docente jsonb NOT NULL DEFAULT '[]'::jsonb;
+ALTER TABLE solicitacoes ADD COLUMN IF NOT EXISTS fornecedores jsonb NOT NULL DEFAULT '[]'::jsonb;
+
+-- Portas de entrada e controle de acesso da equipe
+ALTER TABLE perfis ADD COLUMN IF NOT EXISTS status_acesso text NOT NULL DEFAULT 'ativo';
+ALTER TABLE perfis DROP CONSTRAINT IF EXISTS perfis_status_acesso_chk;
+ALTER TABLE perfis ADD CONSTRAINT perfis_status_acesso_chk CHECK (status_acesso IN ('ativo', 'ferias', 'desligado'));
+ALTER TABLE perfis ADD COLUMN IF NOT EXISTS ferias_inicio date;
+ALTER TABLE perfis ADD COLUMN IF NOT EXISTS ferias_fim date;
+ALTER TABLE perfis ADD COLUMN IF NOT EXISTS delegado_para_id text REFERENCES perfis(id);
+ALTER TABLE perfis ADD COLUMN IF NOT EXISTS acesso_antes_ferias jsonb;
+ALTER TABLE solicitacoes ADD COLUMN IF NOT EXISTS origem text NOT NULL DEFAULT 'interno';
+ALTER TABLE solicitacoes DROP CONSTRAINT IF EXISTS solicitacoes_origem_chk;
+ALTER TABLE solicitacoes ADD CONSTRAINT solicitacoes_origem_chk CHECK (origem IN ('interno', 'externo'));
+CREATE INDEX IF NOT EXISTS idx_perfis_delegado_para ON perfis (delegado_para_id);
+CREATE INDEX IF NOT EXISTS idx_solicitacoes_origem ON solicitacoes (origem);
+
 CREATE TABLE IF NOT EXISTS subatividades_evento (
   id text PRIMARY KEY,
   solicitacao_id uuid NOT NULL REFERENCES solicitacoes(id) ON DELETE CASCADE,

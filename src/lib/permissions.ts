@@ -19,10 +19,12 @@ export function podeAprovarGestao(pessoa: Pessoa): boolean {
 }
 
 export function podeDefinirProdutor(pessoa: Pessoa): boolean {
+  if (pessoa.statusAcesso === 'ferias' || pessoa.statusAcesso === 'desligado' || pessoa.ativo === false) return false
   return pessoa.papel === 'coordenador' || pessoa.podeDefinirProdutor
 }
 
 export function podeGerirEscala(pessoa: Pessoa): boolean {
+  if (pessoa.statusAcesso === 'ferias' || pessoa.statusAcesso === 'desligado' || pessoa.ativo === false) return false
   return pessoa.papel === 'coordenador' || pessoa.podeGerirEscala || pessoa.papel === 'responsavel_escala'
 }
 

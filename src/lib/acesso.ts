@@ -13,11 +13,19 @@ export function guiasPadrao(papel: Papel): GuiaApp[] {
 export function completarAcesso(
   pessoa: Omit<Pessoa, 'guiasLiberadas' | 'gerenciaAcessos' | 'podeTriar'> & Partial<Pick<Pessoa, 'guiasLiberadas' | 'gerenciaAcessos' | 'podeTriar'>>,
 ): Pessoa {
+  const statusAcesso = pessoa.statusAcesso ?? (pessoa.ativo === false ? 'desligado' : 'ativo')
+  const acessoPausado = statusAcesso === 'ferias' || statusAcesso === 'desligado'
   return {
     ...pessoa,
-    guiasLiberadas: pessoa.guiasLiberadas?.length ? pessoa.guiasLiberadas : guiasPadrao(pessoa.papel),
-    gerenciaAcessos: typeof pessoa.gerenciaAcessos === 'boolean' ? pessoa.gerenciaAcessos : pessoa.papel === 'coordenador',
-    podeTriar: typeof pessoa.podeTriar === 'boolean' ? pessoa.podeTriar : (pessoa.papel === 'coordenador' || pessoa.papel === 'produtor'),
+    statusAcesso,
+    ativo: statusAcesso !== 'desligado' && pessoa.ativo !== false,
+    guiasLiberadas: acessoPausado ? [] : (pessoa.guiasLiberadas?.length ? pessoa.guiasLiberadas : guiasPadrao(pessoa.papel)),
+    gerenciaAcessos: acessoPausado ? false : (typeof pessoa.gerenciaAcessos === 'boolean' ? pessoa.gerenciaAcessos : pessoa.papel === 'coordenador'),
+    podeTriar: acessoPausado ? false : (typeof pessoa.podeTriar === 'boolean' ? pessoa.podeTriar : (pessoa.papel === 'coordenador' || pessoa.papel === 'produtor')),
+    podeDefinirProdutor: acessoPausado ? false : pessoa.podeDefinirProdutor,
+    podeGerirEscala: acessoPausado ? false : pessoa.podeGerirEscala,
+    podeCriar: acessoPausado ? false : pessoa.podeCriar,
+    podeEditar: acessoPausado ? false : pessoa.podeEditar,
   }
 }
 
@@ -27,6 +35,8 @@ export function guiasDaPessoa(pessoa: Pessoa): GuiaApp[] {
 
 export function podeAcessarRota(pessoa: Pessoa, pathname: string): boolean {
   if (pathname === '/' || pathname === '') return true
+  if (pathname.startsWith('/externo') || pathname.startsWith('/agenda-setores')) return true
+  if (pessoa.statusAcesso === 'ferias' || pessoa.statusAcesso === 'desligado') return false
   if (pathname.startsWith('/meus-pedidos')) return guiasDaPessoa(pessoa).includes('solicitar')
   const guia = GUIAS_APP.find((g) => pathname.startsWith(g.rota))
   if (!guia) return true

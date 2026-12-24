@@ -54,7 +54,7 @@ export function FilaPage() {
               return (
               <tr key={s.id} className={`clickable ${destaque ? 'status-alerta' : ''}`} onClick={() => setAberto(s)}>
                 <td>{s.protocolo}</td>
-                <td>{s.nomeEvento}{s.ehFormatura ? ' · Formatura' : ''}</td>
+                <td>{s.nomeEvento}{s.ehFormatura ? ' · Formatura' : ''}{s.origem === 'externo' ? <> <span className="badge orange">Externo</span></> : null}</td>
                 <td>{formatDateBR(s.data)}</td>
                 <td>{s.campus}</td>
                 <td><span className={`badge ${s.status === 'aguardando_produtor' ? 'orange' : ''} ${destaque ? 'amarelo' : ''}`}>{STATUS_LABEL[s.status]}</span></td>

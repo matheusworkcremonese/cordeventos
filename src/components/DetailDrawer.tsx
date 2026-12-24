@@ -211,6 +211,12 @@ export function DetailDrawer({ item, onClose }: { item: Solicitacao; onClose: ()
                 <button className="btn" type="button" onClick={() => { void import('../services/excelExport').then((m) => m.baixarPlanilhaGestaoAcademica(atual)) }}>Baixar Excel Gestão Acadêmica</button>
               )}
               <button className="btn secondary" type="button" onClick={() => { void import('../services/excelExport').then((m) => m.baixarFichaCompleta(atual)) }}>Ficha completa (.xlsx)</button>
+              {(atual.programacaoEvento?.length || Array.isArray(atual.respostas.programacaoLinhas)) && (
+                <button className="btn secondary" type="button" onClick={() => { void import('../services/excelExport').then((m) => m.baixarProgramacaoEvento(atual)) }}>Programação do evento (.xlsx)</button>
+              )}
+              {(atual.corpoDocente?.length || Array.isArray(atual.respostas.corpoDocenteLinhas)) && (
+                <button className="btn secondary" type="button" onClick={() => { void import('../services/excelExport').then((m) => m.baixarCorpoDocente(atual)) }}>Corpo docente (.xlsx)</button>
+              )}
             </div>
 
             {erro && <p className="badge red" style={{ marginTop: 12 }}>{erro}</p>}

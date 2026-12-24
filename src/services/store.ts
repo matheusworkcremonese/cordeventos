@@ -1,7 +1,8 @@
 import { criarEstadoDemo } from '../data/demoSeed'
 import { completarAcesso } from '../lib/acesso'
+import { desligarPessoa, encerrarFerias, iniciarFerias, pessoaEfetiva } from '../lib/acessosEquipe'
 import { MODELOS_PADRAO } from '../lib/informativos'
-import type { AppState, ModeloInformativo, Pessoa, Solicitacao } from '../types'
+import type { AppState, ModeloInformativo, Pessoa, PortaEntrada, Solicitacao } from '../types'
 
 const KEY = 'cordeventos-v2-state-v4'
 
@@ -36,6 +37,7 @@ function load(): AppState {
       modelosInformativo: parsed.modelosInformativo?.length ? parsed.modelosInformativo : MODELOS_PADRAO,
       dataFechamentoBanco: parsed.dataFechamentoBanco || '2027-04-30',
       diasBloqueadosBanco: parsed.diasBloqueadosBanco ?? [],
+      portaEntrada: parsed.portaEntrada ?? 'equipe',
     }
   } catch {
     return criarEstadoDemo()
@@ -65,16 +67,37 @@ export function resetDemo() {
 }
 
 export function setSessao(id: string) {
-  state = { ...state, sessaoId: id }
+  state = { ...state, sessaoId: id, portaEntrada: 'equipe' }
+  persist()
+}
+
+export function setPortaEntrada(porta: PortaEntrada) {
+  state = { ...state, portaEntrada: porta }
   persist()
 }
 
 export function sessaoAtual(): Pessoa {
-  return completarAcesso(state.pessoas.find((p) => p.id === state.sessaoId) ?? state.pessoas[0])
+  const base = completarAcesso(state.pessoas.find((p) => p.id === state.sessaoId) ?? state.pessoas[0])
+  return pessoaEfetiva(base, state.pessoas)
 }
 
 export function atualizarPessoa(id: string, patch: Partial<Pessoa>) {
   state = { ...state, pessoas: state.pessoas.map((p) => (p.id === id ? completarAcesso({ ...p, ...patch }) : p)) }
+  persist()
+}
+
+export function colocarEmFerias(pessoaId: string, dados: { inicio: string; fim: string; delegadoParaId: string }) {
+  state = { ...state, pessoas: iniciarFerias(state.pessoas, pessoaId, dados).map((p) => completarAcesso(p)) }
+  persist()
+}
+
+export function restaurarFerias(pessoaId: string) {
+  state = { ...state, pessoas: encerrarFerias(state.pessoas, pessoaId).map((p) => completarAcesso(p)) }
+  persist()
+}
+
+export function revogarAcesso(pessoaId: string) {
+  state = { ...state, pessoas: desligarPessoa(state.pessoas, pessoaId).map((p) => completarAcesso(p)) }
   persist()
 }
 

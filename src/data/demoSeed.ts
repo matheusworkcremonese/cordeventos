@@ -251,6 +251,7 @@ export function criarEstadoDemo(): AppState {
     modelosInformativo: MODELOS_PADRAO,
     dataFechamentoBanco: '2027-04-30',
     diasBloqueadosBanco: ['2027-04-28', '2027-04-29', '2027-04-30'],
+    portaEntrada: 'equipe',
   }
 }
 

@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { catalogs } from '../data/catalogs'
 import { GUIAS_APP, PAPEL_LABEL, type GuiaApp, type ModeloInformativo, type Papel, type Pessoa } from '../types'
-import { adicionarPessoa, atualizarModelo, atualizarPessoa, setBuffers } from '../services/store'
+import { adicionarPessoa, atualizarModelo, atualizarPessoa, colocarEmFerias, restaurarFerias, revogarAcesso, setBuffers } from '../services/store'
+import { rotuloAcesso, statusDe } from '../lib/acessosEquipe'
 import { useAppState, useSessao } from '../hooks/useStore'
 import { podeVerCadastros } from '../lib/permissions'
 import { horarioPadraoBase } from '../lib/jornada'
@@ -14,6 +15,11 @@ export function CadastrosPage() {
   const [aba, setAba] = useState<'equipe' | 'acessos' | 'delegacao' | 'tipos' | 'modelos'>('equipe')
   const [editando, setEditando] = useState<Pessoa | null>(null)
   const [acessoId, setAcessoId] = useState<string | null>(null)
+  const [feriasId, setFeriasId] = useState<string | null>(null)
+  const [feriasInicio, setFeriasInicio] = useState('')
+  const [feriasFim, setFeriasFim] = useState('')
+  const [delegadoId, setDelegadoId] = useState('')
+  const [desligarId, setDesligarId] = useState<string | null>(null)
   const [novoEmail, setNovoEmail] = useState('')
   const [novoNome, setNovoNome] = useState('')
   const [novoPapel, setNovoPapel] = useState<Papel>('produtor')
@@ -102,21 +108,34 @@ export function CadastrosPage() {
                   guiasLiberadas: guiasPadrao(novoPapel),
                   gerenciaAcessos: novoPapel === 'coordenador',
                   podeTriar: novoPapel === 'coordenador' || novoPapel === 'produtor',
+                  statusAcesso: 'ativo',
                 })
                 setNovoEmail('')
                 setNovoNome('')
                 setAcessoId(id)
               }}>Cadastrar acesso</button>
               <table>
-                <thead><tr><th>Nome</th><th>E-mail</th><th>Papel</th><th>Guias</th><th></th></tr></thead>
+                <thead><tr><th>Nome</th><th>E-mail</th><th>Papel</th><th>Acesso</th><th></th></tr></thead>
                 <tbody>
                   {state.pessoas.map((p) => (
                     <tr key={p.id}>
                       <td>{p.nome}</td>
                       <td>{p.email}</td>
                       <td>{PAPEL_LABEL[p.papel]}</td>
-                      <td>{p.guiasLiberadas.length}</td>
-                      <td><button className="btn secondary" type="button" onClick={() => setAcessoId(p.id)}>Editar</button></td>
+                      <td>{rotuloAcesso(p, state.pessoas) ?? `${p.guiasLiberadas.length} guias`}</td>
+                      <td>
+                        <div className="row">
+                          <button className="btn secondary" type="button" onClick={() => setAcessoId(p.id)}>Editar</button>
+                          {statusDe(p) === 'ferias' ? (
+                            <button className="btn secondary" type="button" onClick={() => restaurarFerias(p.id)}>Encerrar férias / Restaurar</button>
+                          ) : statusDe(p) !== 'desligado' && p.papel !== 'solicitante' ? (
+                            <button className="btn secondary" type="button" onClick={() => { setFeriasId(p.id); setFeriasInicio(''); setFeriasFim(''); setDelegadoId('') }}>Férias</button>
+                          ) : null}
+                          {statusDe(p) !== 'desligado' && p.papel !== 'solicitante' && (
+                            <button className="btn secondary" type="button" onClick={() => setDesligarId(p.id)}>Desligamento</button>
+                          )}
+                        </div>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -200,6 +219,51 @@ export function CadastrosPage() {
         </>
       )}
 
+      {feriasId && (
+        <>
+          <div className="drawer-backdrop" onClick={() => setFeriasId(null)} />
+          <div className="modal stack" data-testid="ferias-acesso">
+            <h2>Férias</h2>
+            <p className="muted">O acesso operacional fica pausado. As permissões críticas podem ser delegadas durante o período.</p>
+            <div className="grid-2">
+              <div className="field"><label>Início</label><input type="date" value={feriasInicio} onChange={(e) => setFeriasInicio(e.target.value)} /></div>
+              <div className="field"><label>Fim</label><input type="date" value={feriasFim} onChange={(e) => setFeriasFim(e.target.value)} /></div>
+            </div>
+            <div className="field">
+              <label>Delegar temporariamente para</label>
+              <select value={delegadoId} onChange={(e) => setDelegadoId(e.target.value)}>
+                <option value="">Selecione</option>
+                {state.pessoas.filter((p) => p.id !== feriasId && p.papel !== 'solicitante' && statusDe(p) === 'ativo').map((p) => (
+                  <option key={p.id} value={p.id}>{p.nome}</option>
+                ))}
+              </select>
+            </div>
+            <div className="row">
+              <button className="btn" type="button" onClick={() => {
+                if (!feriasInicio || !feriasFim || !delegadoId) return
+                colocarEmFerias(feriasId, { inicio: feriasInicio, fim: feriasFim, delegadoParaId: delegadoId })
+                setFeriasId(null)
+              }}>Confirmar férias</button>
+              <button className="btn secondary" type="button" onClick={() => setFeriasId(null)}>Cancelar</button>
+            </div>
+          </div>
+        </>
+      )}
+
+      {desligarId && (
+        <>
+          <div className="drawer-backdrop" onClick={() => setDesligarId(null)} />
+          <div className="modal stack" data-testid="desligar-acesso">
+            <h2>Desligamento</h2>
+            <p>Revogar agora todo o acesso e todas as guias de <strong>{state.pessoas.find((p) => p.id === desligarId)?.nome}</strong>? O histórico nos eventos permanece.</p>
+            <div className="row">
+              <button className="btn alert" type="button" onClick={() => { revogarAcesso(desligarId); setDesligarId(null) }}>Confirmar desligamento</button>
+              <button className="btn secondary" type="button" onClick={() => setDesligarId(null)}>Cancelar</button>
+            </div>
+          </div>
+        </>
+      )}
+
       {acesso && (
         <>
           <div className="drawer-backdrop" onClick={() => setAcessoId(null)} />
@@ -225,16 +289,17 @@ export function CadastrosPage() {
                 <option>Fora da sede</option>
               </select>
             </div>
+            {statusDe(acesso) !== 'ativo' && <p className="muted">{rotuloAcesso(acesso, state.pessoas)}. As guias voltam ao encerrar férias ou permanecem revogadas após o desligamento.</p>}
             <div className="row">
               {GUIAS_APP.map((g) => (
                 <label key={g.id}>
-                  <input type="checkbox" checked={acesso.guiasLiberadas.includes(g.id)} onChange={() => toggleGuia(state.pessoas.find((p) => p.id === acesso.id) ?? acesso, g.id)} /> {g.label}
+                  <input type="checkbox" disabled={statusDe(acesso) !== 'ativo'} checked={acesso.guiasLiberadas.includes(g.id)} onChange={() => toggleGuia(state.pessoas.find((p) => p.id === acesso.id) ?? acesso, g.id)} /> {g.label}
                 </label>
               ))}
             </div>
-            <label><input type="checkbox" checked={acesso.gerenciaAcessos} onChange={(e) => atualizarPessoa(acesso.id, { gerenciaAcessos: e.target.checked })} /> coordenador_gestor (gerencia acessos)</label>
-            <label><input type="checkbox" checked={acesso.podeDefinirProdutor} onChange={(e) => atualizarPessoa(acesso.id, { podeDefinirProdutor: e.target.checked })} /> pode_definir_produtor</label>
-            <label><input type="checkbox" checked={acesso.podeTriar} onChange={(e) => atualizarPessoa(acesso.id, { podeTriar: e.target.checked })} /> triagem</label>
+            <label><input type="checkbox" disabled={statusDe(acesso) !== 'ativo'} checked={acesso.gerenciaAcessos} onChange={(e) => atualizarPessoa(acesso.id, { gerenciaAcessos: e.target.checked })} /> coordenador_gestor (gerencia acessos)</label>
+            <label><input type="checkbox" disabled={statusDe(acesso) !== 'ativo'} checked={acesso.podeDefinirProdutor} onChange={(e) => atualizarPessoa(acesso.id, { podeDefinirProdutor: e.target.checked })} /> pode_definir_produtor</label>
+            <label><input type="checkbox" disabled={statusDe(acesso) !== 'ativo'} checked={acesso.podeTriar} onChange={(e) => atualizarPessoa(acesso.id, { podeTriar: e.target.checked })} /> triagem</label>
             <button className="btn" type="button" onClick={() => setAcessoId(null)}>Fechar</button>
           </div>
         </>

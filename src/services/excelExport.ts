@@ -13,9 +13,16 @@
  *    ainda não estiver disponível.
  */
 import ExcelJS from 'exceljs'
-import { INTAKE_FIELDS } from '../config/intakeSchema'
+import {
+  CABECALHOS_CORPO_DOCENTE,
+  CABECALHOS_PROGRAMACAO,
+  INTAKE_FIELDS,
+  TIPOS_ATIVIDADE_PROGRAMACAO,
+  TIPOS_PARTICIPACAO,
+} from '../config/intakeSchema'
 import { formatDateBR } from '../lib/dates'
-import { STATUS_LABEL, type Solicitacao } from '../types'
+import { linhasCorpoDocente, linhasProgramacao } from '../lib/intakeFlow'
+import { STATUS_LABEL, type LinhaCorpoDocente, type LinhaProgramacao, type Solicitacao } from '../types'
 
 const AZUL = 'FF21409A'
 const AZUL_FUNDO = 'FF141B40'
@@ -51,8 +58,17 @@ function valorResposta(sol: Solicitacao, id: string): string {
   const v = sol.respostas[id]
   if (v === undefined || v === null || v === '') return '—'
   if (typeof v === 'boolean') return v ? 'Sim' : 'Não'
-  if (Array.isArray(v)) return v.join(', ')
+  if (Array.isArray(v)) {
+    if (v.length === 0) return '—'
+    if (typeof v[0] === 'string') return v.join(', ')
+    return v.map((item) => Object.values(item as unknown as Record<string, string>).filter(Boolean).join(' · ')).join(' | ')
+  }
   return String(v)
+}
+
+function dataPlanilha(valor: string): string {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(valor)) return formatDateBR(valor)
+  return valor
 }
 
 export async function montarWorkbookGestaoAcademica(sol: Solicitacao): Promise<ExcelJS.Workbook> {
@@ -210,6 +226,90 @@ export async function baixarRelatorio(opts: {
   ws.columns = cols.map(() => ({ width: 28 }))
   const buf = await wb.xlsx.writeBuffer()
   downloadBuffer(buf, opts.filename)
+}
+
+export function montarWorkbookProgramacao(linhas: LinhaProgramacao[]): ExcelJS.Workbook {
+  const wb = new ExcelJS.Workbook()
+  wb.creator = 'CordEventos Unisinos'
+  const prog = wb.addWorksheet('Programação')
+  prog.mergeCells(1, 1, 1, CABECALHOS_PROGRAMACAO.length)
+  prog.getCell(1, 1).value = 'Programação do Evento'
+  headerFill(prog.getCell(1, 1), AZUL_FUNDO)
+  prog.getRow(1).height = 24
+  CABECALHOS_PROGRAMACAO.forEach((cabecalho, i) => {
+    const cell = prog.getCell(2, i + 1)
+    cell.value = cabecalho
+    headerFill(cell, AZUL)
+    applyBorder(cell)
+  })
+  linhas.filter((linha) => linha.nome.trim()).forEach((linha, idx) => {
+    const row = prog.getRow(idx + 3)
+    const valores = [linha.nome, dataPlanilha(linha.data), linha.inicio, linha.fim, linha.local, linha.palestrante, linha.mediador]
+    valores.forEach((valor, i) => {
+      row.getCell(i + 1).value = valor
+      applyBorder(row.getCell(i + 1))
+    })
+  })
+  prog.columns = CABECALHOS_PROGRAMACAO.map(() => ({ width: 24 }))
+
+  const dados = wb.addWorksheet('Dados')
+  dados.getCell('A1').value = 'Tipo'
+  headerFill(dados.getCell('A1'))
+  TIPOS_ATIVIDADE_PROGRAMACAO.forEach((tipo, i) => {
+    dados.getCell(i + 2, 1).value = tipo
+  })
+  dados.getColumn(1).width = 32
+  return wb
+}
+
+export function montarWorkbookCorpoDocente(linhas: LinhaCorpoDocente[]): ExcelJS.Workbook {
+  const wb = new ExcelJS.Workbook()
+  wb.creator = 'CordEventos Unisinos'
+  const planilha = wb.addWorksheet('Planilha1')
+  CABECALHOS_CORPO_DOCENTE.forEach((cabecalho, i) => {
+    const cell = planilha.getCell(1, i + 1)
+    cell.value = cabecalho
+    headerFill(cell, AZUL)
+    applyBorder(cell)
+  })
+  linhas.filter((linha) => linha.nome.trim()).forEach((linha, idx) => {
+    const row = planilha.getRow(idx + 2)
+    const valores = [linha.ra, linha.nome, linha.email, linha.tipoParticipacao, linha.cargaHoraria]
+    valores.forEach((valor, i) => {
+      row.getCell(i + 1).value = valor
+      applyBorder(row.getCell(i + 1))
+    })
+  })
+  planilha.columns = CABECALHOS_CORPO_DOCENTE.map(() => ({ width: 32 }))
+
+  const dados = wb.addWorksheet('Dados')
+  dados.getCell('A1').value = 'Tipo de Participação'
+  headerFill(dados.getCell('A1'))
+  TIPOS_PARTICIPACAO.forEach((tipo, i) => {
+    dados.getCell(i + 2, 1).value = tipo
+  })
+  dados.getColumn(1).width = 42
+  return wb
+}
+
+export async function gerarProgramacaoEvento(sol: Solicitacao): Promise<ExcelJS.Buffer> {
+  const linhas = sol.programacaoEvento?.length ? sol.programacaoEvento : linhasProgramacao(sol.respostas.programacaoLinhas)
+  return montarWorkbookProgramacao(linhas).xlsx.writeBuffer()
+}
+
+export async function gerarCorpoDocente(sol: Solicitacao): Promise<ExcelJS.Buffer> {
+  const linhas = sol.corpoDocente?.length ? sol.corpoDocente : linhasCorpoDocente(sol.respostas.corpoDocenteLinhas)
+  return montarWorkbookCorpoDocente(linhas).xlsx.writeBuffer()
+}
+
+export async function baixarProgramacaoEvento(sol: Solicitacao) {
+  const buf = await gerarProgramacaoEvento(sol)
+  downloadBuffer(buf, 'projetos-programacao.xlsx')
+}
+
+export async function baixarCorpoDocente(sol: Solicitacao) {
+  const buf = await gerarCorpoDocente(sol)
+  downloadBuffer(buf, 'projetos-corpo-docente-para-certificacao.xlsx')
 }
 
 /** Ponto de extensão: quando o modelo oficial existir, carregar e preencher aqui. */
