@@ -1,0 +1,290 @@
+import { useMemo, useState } from 'react'
+import { EscalaDiaModal } from '../components/EscalaDiaModal'
+import { HorarioPadraoEditor } from '../components/HorarioPadraoEditor'
+import { addDays, formatDateBR, startOfWeekMonday, weekdayShort } from '../lib/dates'
+import {
+  avaliar5x2,
+  bancoAcumuladoMin,
+  bancoSemanaMin,
+  eventosDoDia,
+  formatHorasPlanilha,
+  formatMinutos,
+  idEventoPai,
+  metricasDia2026,
+  registroEfetivo,
+  statusDoDia,
+} from '../lib/jornada'
+import { podeGerirEscala } from '../lib/permissions'
+import { resumoCargaPessoa, sugerirEquipeExecucao } from '../lib/scheduleSuggestion'
+import { atualizarSolicitacao } from '../services/store'
+import { useAppState, useSessao } from '../hooks/useStore'
+import { CODIGO_ESCALA_LABEL, type Campus, type Pessoa, type Solicitacao } from '../types'
+
+type VistaEscala = 'semanal' | 'dia'
+
+export function EscalaPage() {
+  const state = useAppState()
+  const sessao = useSessao()
+  const [cursor, setCursor] = useState('2027-08-18')
+  const [vista, setVista] = useState<VistaEscala>('semanal')
+  const [campus, setCampus] = useState<Campus | ''>('')
+  const [campusDia, setCampusDia] = useState<'SL' | 'POA'>('SL')
+  const [eventoId, setEventoId] = useState('sol-12')
+  const [celula, setCelula] = useState<{ pessoa: Pessoa; data: string } | null>(null)
+  const [editando, setEditando] = useState<Pessoa | null>(null)
+  const semana = startOfWeekMonday(cursor)
+  const dias = Array.from({ length: 7 }, (_, i) => addDays(semana, i))
+  const equipe = state.pessoas.filter((p) => ['produtor', 'tecnico', 'responsavel_escala', 'coordenador'].includes(p.papel))
+    .filter((p) => !campus || p.campus === campus || p.campus === 'Ambos')
+  const equipeDia = state.pessoas.filter((p) => ['produtor', 'tecnico', 'responsavel_escala', 'coordenador'].includes(p.papel))
+    .filter((p) => p.campus === campusDia || p.campus === 'Ambos')
+  const evento = state.solicitacoes.find((s) => s.id === eventoId) ?? state.solicitacoes.find((s) => s.data === cursor)
+  const sugestoes = useMemo(() => {
+    if (!evento) return []
+    return sugerirEquipeExecucao({ evento, pessoas: state.pessoas, eventos: state.solicitacoes, escala: state.escala })
+  }, [evento, state])
+  const gestor = podeGerirEscala(sessao)
+  const sugestoesVisiveis = useMemo(() => {
+    const top = sugestoes.filter((s) => s.disponivel).slice(0, 5)
+    const destaques = sugestoes.filter((s) => !s.disponivel || s.cargasContinuas.some((c) => c.nivel === 'alta') || s.motivos.some((m) => m.includes('Aula')))
+    const ids = new Set<string>()
+    return [...top, ...destaques].filter((s) => {
+      if (ids.has(s.pessoa.id)) return false
+      ids.add(s.pessoa.id)
+      return true
+    })
+  }, [sugestoes])
+  const eventosSemana = dias.flatMap((d) => eventosDoDia(d, state.solicitacoes).map((e) => ({ ...e, dia: d })))
+  const semCobertura = eventosSemana.filter((e) => {
+    const pai = state.solicitacoes.find((s) => s.id === idEventoPai(e.id)) ?? e
+    return pai.equipeExecucaoIds.length === 0 && (pai.status === 'confirmado' || pai.status === 'produtor_definido')
+  })
+  const proximaSemana = addDays(semana, 7)
+  const diasProxima = Array.from({ length: 7 }, (_, i) => addDays(proximaSemana, i))
+  const semResponsavelProxima = diasProxima.flatMap((d) => eventosDoDia(d, state.solicitacoes))
+    .filter((e) => {
+      const pai = state.solicitacoes.find((s) => s.id === idEventoPai(e.id)) ?? e
+      return pai.equipeExecucaoIds.length === 0 && ['confirmado', 'produtor_definido', 'aguardando_produtor'].includes(pai.status)
+    })
+  const bancoBloqueado = state.diasBloqueadosBanco?.includes(cursor)
+
+  return (
+    <div className="stack">
+      <div className="row">
+        <button className={`btn ${vista === 'semanal' ? '' : 'secondary'}`} type="button" onClick={() => setVista('semanal')}>Semanal</button>
+        <button className={`btn ${vista === 'dia' ? '' : 'secondary'}`} type="button" data-testid="vista-dia-campus" onClick={() => setVista('dia')}>Dia × Campus</button>
+        <input type="date" value={cursor} onChange={(e) => setCursor(e.target.value)} />
+        <span className="muted">Semana de {formatDateBR(semana)}</span>
+        <select value={campus} onChange={(e) => setCampus(e.target.value as Campus | '')}>
+          <option value="">Campus</option>
+          <option value="SL">SL</option>
+          <option value="POA">POA</option>
+        </select>
+        <button className="btn secondary" type="button" data-testid="proxima-semana" onClick={() => setCursor(proximaSemana)}>
+          Próxima semana (escala da semana anterior) · {semResponsavelProxima.length} sem responsável
+        </button>
+      </div>
+      <p className="muted">Clique na célula para abrir o dia. O 5x2 e o banco de horas alertam; a decisão continua com quem monta a escala. Fechamento do banco: {formatDateBR(state.dataFechamentoBanco)}{bancoBloqueado ? ' · dia bloqueado para tirar banco' : ''}.</p>
+
+      {vista === 'semanal' && (
+        <>
+          <div className="week-grid escala-grid">
+            <div className="week-head">Pessoa</div>
+            {dias.map((d) => <div key={d} className="week-head">{weekdayShort(d)} {d.slice(8)}</div>)}
+            {equipe.map((p) => {
+              const regra = avaliar5x2(p, state.escala, dias)
+              const banco = bancoAcumuladoMin(p, state.escala)
+              const semanaBanco = bancoSemanaMin(p, state.escala, dias)
+              return (
+                <div key={p.id} style={{ display: 'contents' }}>
+                  <div className="week-name">
+                    <button className="linkish" type="button" onClick={() => setEditando(p)}>{p.apelido}</button>
+                    <span className={`badge ${regra.ok ? 'green' : 'orange'}`} data-testid={`cincoxd-${p.apelido}`} title={regra.alertas.join(' · ') || '5x2 ok'}>{regra.label}</span>
+                    <span className={`badge ${banco > 180 ? 'orange' : banco < 0 ? 'gray' : 'green'}`} title={`Semana ${formatMinutos(semanaBanco)} · acumulado ${formatMinutos(banco)}`} data-testid={`banco-${p.apelido}`}>
+                      {formatMinutos(banco)}
+                    </span>
+                  </div>
+                  {dias.map((d) => {
+                    const reg = registroEfetivo(p, d, state.escala)
+                    const status = statusDoDia(state.escala.find((x) => x.pessoaId === p.id && x.data === d), p, d)
+                    const metricas = metricasDia2026(p, d, state.escala)
+                    const carga = resumoCargaPessoa(p.id, d, state.solicitacoes, state.escala)
+                    const ferias = reg.codigo === 'ferias'
+                    return (
+                      <button
+                        key={d}
+                        type="button"
+                        className={`week-cell cell-btn ${status !== 'trabalho' ? 'off' : ''} ${ferias ? 'ferias' : ''} ${metricas.alertaDescanso ? 'descanso-alerta' : ''}`}
+                        title={`${carga} · Horas a mais ${formatHorasPlanilha(metricas.horasAMaisMin)}`}
+                        onClick={() => setCelula({ pessoa: p, data: d })}
+                      >
+                        <strong>{reg.codigo ? CODIGO_ESCALA_LABEL[reg.codigo] : rotuloStatus(status)}</strong>
+                        {status === 'trabalho' && <span className={`muted ${reg.abrirLocal ? 'entrada-abrir' : ''} ${reg.horarioDiferenciado ? 'horario-diff' : ''}`}>{reg.turno} · {reg.entrada1}</span>}
+                        {reg.freelancer && <span className="badge roxo">Freelancer</span>}
+                        <span className={carga.includes('Carga alta') ? 'carga-chip alta' : 'carga-chip'}>{formatHorasPlanilha(metricas.horasAMaisMin)}</span>
+                      </button>
+                    )
+                  })}
+                </div>
+              )
+            })}
+          </div>
+
+          <div className="escala-mobile">
+            {equipe.map((p) => {
+              const regra = avaliar5x2(p, state.escala, dias)
+              const banco = bancoAcumuladoMin(p, state.escala)
+              return (
+                <button className="card cell-btn" key={p.id} type="button" onClick={() => setCelula({ pessoa: p, data: cursor })}>
+                  <strong>{p.apelido}</strong>
+                  <div className="row">
+                    <span className={`badge ${regra.ok ? 'green' : 'orange'}`}>{regra.label}</span>
+                    <span className="badge">{formatMinutos(banco)}</span>
+                  </div>
+                </button>
+              )
+            })}
+          </div>
+        </>
+      )}
+
+      {vista === 'dia' && (
+        <div className="stack" data-testid="escala-dia-campus">
+          <div className="row">
+            <button className={`btn ${campusDia === 'SL' ? '' : 'secondary'}`} type="button" onClick={() => setCampusDia('SL')}>SL</button>
+            <button className={`btn ${campusDia === 'POA' ? '' : 'secondary'}`} type="button" onClick={() => setCampusDia('POA')}>POA</button>
+            <span className="muted">{formatDateBR(cursor)} · {campusDia}</span>
+          </div>
+          <div className="table-wrap">
+            <table className="escala-dia-table">
+              <thead>
+                <tr>
+                  <th>Pessoa</th><th>Turno</th><th>Entrada 1</th><th>Saída 1</th><th>Entrada 2</th><th>Saída 2</th>
+                  <th>Local</th><th>Nº Reserva / Evento(s)</th><th>Hs diárias</th><th>Total Descanso</th><th>Horas a mais</th><th>BH Liberado</th><th>HE 100%</th>
+                </tr>
+              </thead>
+              <tbody>
+                {equipeDia.map((p) => {
+                  const m = metricasDia2026(p, cursor, state.escala)
+                  const reg = m.registro
+                  const eventos = (reg.eventoIds ?? []).map((id) => state.solicitacoes.find((s) => s.id === idEventoPai(id))).filter(Boolean)
+                  const reservas = [...(reg.reservaIds ?? []), ...eventos.map((e) => e?.reservaId).filter(Boolean)]
+                  return (
+                    <tr key={p.id} className={`clickable ${reg.codigo === 'ferias' ? 'ferias' : ''} ${m.alertaDescanso ? 'descanso-alerta' : ''}`} onClick={() => setCelula({ pessoa: p, data: cursor })}>
+                      <td>
+                        {p.apelido}
+                        {reg.freelancer && <span className="badge roxo">Freelancer</span>}
+                      </td>
+                      <td>{reg.status === 'trabalho' ? (reg.turno ?? '—') : (reg.codigo ? CODIGO_ESCALA_LABEL[reg.codigo] : '—')}</td>
+                      <td className={reg.status === 'trabalho' && reg.abrirLocal ? 'entrada-abrir' : reg.status === 'trabalho' && reg.horarioDiferenciado ? 'horario-diff' : ''}>{reg.status === 'trabalho' ? (reg.entrada1 ?? '—') : '—'}</td>
+                      <td>{reg.status === 'trabalho' ? (reg.saida1 ?? '—') : '—'}</td>
+                      <td>{reg.status === 'trabalho' ? (reg.entrada2 ?? '—') : '—'}</td>
+                      <td>{reg.status === 'trabalho' ? (reg.saida2 ?? '—') : '—'}</td>
+                      <td>{reg.status === 'trabalho' ? (reg.localNome ?? '—') : '—'}</td>
+                      <td>
+                        {reservas.length ? reservas.join(' · ') : '—'}
+                        {eventos.length > 1 && <div className="eventos-sep">{eventos.map((e) => e!.nomeEvento).join(' | ')}</div>}
+                        {eventos.length === 1 && <div className="muted">{eventos[0]!.nomeEvento}</div>}
+                      </td>
+                      <td>{formatHorasPlanilha(m.hsDiariasMin)}</td>
+                      <td className={m.alertaDescanso ? 'entrada-abrir' : ''}>{m.descansoMin == null ? '—' : formatHorasPlanilha(m.descansoMin)}{m.alertaDescanso ? ' · < 11h' : ''}</td>
+                      <td>{formatHorasPlanilha(m.horasAMaisMin)}</td>
+                      <td>{formatHorasPlanilha(m.bhLiberadoMin)}</td>
+                      <td>{formatHorasPlanilha(m.he100Min)}</td>
+                    </tr>
+                  )
+                })}
+                <tr className="vaga-reservada"><td>Reservado Técnico</td><td colSpan={12} className="muted">Slot de vaga · {campusDia}</td></tr>
+                <tr className="vaga-reservada"><td>Reservado Produtor(a)</td><td colSpan={12} className="muted">Slot de vaga · {campusDia}</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      <div className="card stack">
+        <h2>Eventos do dia</h2>
+        <p className="muted">{semCobertura.length} evento(s) da semana ainda sem responsável no dia.</p>
+        {eventosSemana.filter((e) => e.data === cursor || (state.solicitacoes.find((s) => s.id === idEventoPai(e.id)) ?? e).equipeExecucaoIds.length === 0).map((e) => {
+          const pai = state.solicitacoes.find((s) => s.id === idEventoPai(e.id)) ?? e
+          return (
+          <div className="suggest" key={e.id}>
+            <strong>{formatDateBR(e.data)} · {e.horaInicio} · {e.nomeEvento}</strong>
+            <div className="motivo">{e.localNome} · {pai.equipeExecucaoIds.length ? `${pai.equipeExecucaoIds.length} escalado(s)` : 'Sem responsável no dia'}</div>
+            {gestor && pai.equipeExecucaoIds.length === 0 && (
+              <button className="btn secondary" type="button" style={{ marginTop: 8 }} onClick={() => {
+                const sug = sugerirEquipeExecucao({ evento: pai, pessoas: state.pessoas, eventos: state.solicitacoes, escala: state.escala }).find((s) => s.disponivel)
+                if (!sug) return
+                atualizarSolicitacao(pai.id, { equipeExecucaoIds: [sug.pessoa.id] })
+              }}>Atribuir sugestão em 1 clique</button>
+            )}
+          </div>
+          )
+        })}
+      </div>
+
+      <div className="card stack">
+        <h2>Quem toca o evento no dia</h2>
+        <select value={evento?.id ?? ''} onChange={(e) => setEventoId(e.target.value)}>
+          {state.solicitacoes.filter((s) => s.status === 'confirmado' || s.status === 'produtor_definido').map((s) => (
+            <option key={s.id} value={s.id}>{formatDateBR(s.data)} · {s.nomeEvento}</option>
+          ))}
+        </select>
+        {evento && <SugestaoBox evento={evento} sugestoes={sugestoesVisiveis} gestor={gestor} sessaoNome={sessao.nome} sessaoId={sessao.id} />}
+      </div>
+
+      {celula && <EscalaDiaModal pessoa={celula.pessoa} data={celula.data} gestor={gestor} onClose={() => setCelula(null)} />}
+      {editando && (
+        <>
+          <div className="drawer-backdrop" onClick={() => setEditando(null)} />
+          <div className="modal">
+            <HorarioPadraoEditor pessoa={state.pessoas.find((p) => p.id === editando.id) ?? editando} onClose={() => setEditando(null)} />
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
+
+function rotuloStatus(status: string) {
+  if (status === 'trabalho') return 'Trabalho'
+  if (status === 'folga') return 'Folga'
+  if (status === 'compensacao') return 'Banco'
+  return 'Ausência'
+}
+
+function SugestaoBox({
+  evento, sugestoes, gestor, sessaoNome, sessaoId,
+}: {
+  evento: Solicitacao
+  sugestoes: ReturnType<typeof sugerirEquipeExecucao>
+  gestor: boolean
+  sessaoNome: string
+  sessaoId: string
+}) {
+  return (
+    <div className="stack">
+      <p>Produtor responsável: <strong>{evento.produtorResponsavelId ? 'definido' : 'ainda não'}</strong>. Execução atual: {evento.equipeExecucaoIds.length || 0} pessoa(s).</p>
+      <p className="muted">Sugestão inteligente e explicável — nada é atribuído sem confirmação humana.</p>
+      {sugestoes.slice(0, 8).map((s) => (
+        <div className="suggest" key={s.pessoa.id} data-testid={`sugestao-${s.pessoa.apelido}`}>
+          <strong>{s.pessoa.apelido} · {s.disponivel ? 'disponível' : 'indisponível'} · nota {s.pontuacao}</strong>
+          {s.motivos.map((m) => <div className="motivo" key={m}>{m}</div>)}
+          {gestor && (
+            <button className="btn secondary" type="button" style={{ marginTop: 8 }} onClick={() => {
+              const ids = Array.from(new Set([...evento.equipeExecucaoIds, s.pessoa.id]))
+              atualizarSolicitacao(evento.id, { equipeExecucaoIds: ids }, {
+                id: crypto.randomUUID(),
+                quando: new Date().toISOString(),
+                quemId: sessaoId,
+                quemNome: sessaoNome,
+                acao: 'Escala',
+                detalhe: `${s.pessoa.apelido} confirmado para tocar o evento`,
+              })
+            }}>Confirmar alocação</button>
+          )}
+        </div>
+      ))}
+    </div>
+  )
+}

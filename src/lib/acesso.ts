@@ -1,0 +1,50 @@
+import type { GuiaApp, Papel, Pessoa } from '../types'
+import { GUIAS_APP } from '../types'
+
+export function guiasPadrao(papel: Papel): GuiaApp[] {
+  if (papel === 'solicitante') return ['solicitar']
+  if (papel === 'tecnico') return ['agenda', 'escala']
+  if (papel === 'gestao_academica') return ['fila', 'agenda']
+  if (papel === 'coordenador') return GUIAS_APP.map((g) => g.id)
+  if (papel === 'responsavel_escala') return ['solicitar', 'fila', 'agenda', 'escala', 'relatorios']
+  return ['solicitar', 'fila', 'agenda', 'escala', 'relatorios']
+}
+
+export function completarAcesso(
+  pessoa: Omit<Pessoa, 'guiasLiberadas' | 'gerenciaAcessos' | 'podeTriar'> & Partial<Pick<Pessoa, 'guiasLiberadas' | 'gerenciaAcessos' | 'podeTriar'>>,
+): Pessoa {
+  return {
+    ...pessoa,
+    guiasLiberadas: pessoa.guiasLiberadas?.length ? pessoa.guiasLiberadas : guiasPadrao(pessoa.papel),
+    gerenciaAcessos: typeof pessoa.gerenciaAcessos === 'boolean' ? pessoa.gerenciaAcessos : pessoa.papel === 'coordenador',
+    podeTriar: typeof pessoa.podeTriar === 'boolean' ? pessoa.podeTriar : (pessoa.papel === 'coordenador' || pessoa.papel === 'produtor'),
+  }
+}
+
+export function guiasDaPessoa(pessoa: Pessoa): GuiaApp[] {
+  return completarAcesso(pessoa).guiasLiberadas
+}
+
+export function podeAcessarRota(pessoa: Pessoa, pathname: string): boolean {
+  if (pathname === '/' || pathname === '') return true
+  if (pathname.startsWith('/meus-pedidos')) return guiasDaPessoa(pessoa).includes('solicitar')
+  const guia = GUIAS_APP.find((g) => pathname.startsWith(g.rota))
+  if (!guia) return true
+  return guiasDaPessoa(pessoa).includes(guia.id)
+}
+
+export function navDaPessoa(pessoa: Pessoa): { to: string; label: string }[] {
+  const guias = guiasDaPessoa(pessoa)
+  const items = GUIAS_APP.filter((g) => guias.includes(g.id)).map((g) => ({ to: g.rota, label: g.label }))
+  if (guias.includes('solicitar') && pessoa.papel === 'solicitante') {
+    items.push({ to: '/meus-pedidos', label: 'Meus pedidos' })
+  }
+  return items
+}
+
+export function rotuloDemo(pessoa: Pessoa): string {
+  if (pessoa.papel === 'solicitante') return 'Solicitante (Intranet)'
+  if (pessoa.podeTriar && pessoa.papel === 'produtor' && pessoa.apelido === 'Jonas') return 'Triagem'
+  if (pessoa.papel === 'coordenador') return 'Coordenador/Gestor'
+  return pessoa.apelido
+}

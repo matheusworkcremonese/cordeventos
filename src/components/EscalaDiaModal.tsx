@@ -1,0 +1,266 @@
+import { useMemo, useState } from 'react'
+import { formatDateBR } from '../lib/dates'
+import {
+  calcularSaldoDia,
+  eventosDoDia,
+  eventosSobrepostos,
+  formatDuracao,
+  formatHorasPlanilha,
+  formatMinutos,
+  horarioPelosEventos,
+  idEventoPai,
+  intervaloAutomaticoMin,
+  metricasDia2026,
+  presencaMin,
+  registroEfetivo,
+  tipoFromCodigo,
+  vincularEventoDia,
+} from '../lib/jornada'
+import { cargasContinuasDoProdutor } from '../lib/scheduleSuggestion'
+import { atualizarSolicitacao, upsertEscala } from '../services/store'
+import { useAppState } from '../hooks/useStore'
+import { CODIGO_ESCALA_LABEL, type CodigoEscala, type Pessoa, type TurnoEscala } from '../types'
+
+const CODIGOS = Object.entries(CODIGO_ESCALA_LABEL) as [CodigoEscala, string][]
+
+export function EscalaDiaModal({
+  pessoa, data, gestor, onClose,
+}: {
+  pessoa: Pessoa
+  data: string
+  gestor: boolean
+  onClose: () => void
+}) {
+  const state = useAppState()
+  const atual = state.pessoas.find((p) => p.id === pessoa.id) ?? pessoa
+  const registro = registroEfetivo(atual, data, state.escala)
+  const [codigo, setCodigo] = useState<CodigoEscala>(registro.codigo ?? 'trabalho')
+  const [turno, setTurno] = useState<TurnoEscala>(registro.turno ?? 'M/T')
+  const [entrada1, setEntrada1] = useState(registro.entrada1 ?? registro.turnoInicio ?? '08:00')
+  const [saida1, setSaida1] = useState(registro.saida1 ?? registro.turnoFim ?? '17:00')
+  const [entrada2, setEntrada2] = useState(registro.entrada2 ?? '')
+  const [saida2, setSaida2] = useState(registro.saida2 ?? '')
+  const [intervaloManual, setIntervaloManual] = useState(Boolean(registro.intervaloManual))
+  const [intervaloMin, setIntervaloMin] = useState(registro.intervaloMin ?? atual.horarioPadrao.intervaloMin)
+  const [localNome, setLocalNome] = useState(registro.localNome ?? '')
+  const [abrirLocal, setAbrirLocal] = useState(Boolean(registro.abrirLocal))
+  const [horarioDiferenciado, setHorarioDiferenciado] = useState(Boolean(registro.horarioDiferenciado))
+  const [freelancer, setFreelancer] = useState(Boolean(registro.freelancer))
+  const [bhLiberadoMin, setBhLiberadoMin] = useState(registro.bhLiberadoMin ?? 0)
+
+  const eventos = eventosDoDia(data, state.solicitacoes)
+  const selecionados = eventos.filter((e) => {
+    const pai = state.solicitacoes.find((s) => s.id === idEventoPai(e.id)) ?? e
+    return pai.equipeExecucaoIds.includes(atual.id)
+  })
+  const trabalha = codigo === 'trabalho'
+  const previewEscala = useMemo(() => {
+    const outros = state.escala.filter((d) => !(d.pessoaId === atual.id && d.data === data))
+    return [...outros, {
+      id: registro.id,
+      pessoaId: atual.id,
+      data,
+      tipo: tipoFromCodigo(codigo),
+      status: trabalha ? 'trabalho' as const : codigo === 'compensacao' ? 'compensacao' as const : codigo.startsWith('folga') ? 'folga' as const : 'ausencia' as const,
+      codigo,
+      turno,
+      turnoInicio: entrada1,
+      turnoFim: saida2 || saida1,
+      entrada1,
+      saida1,
+      entrada2: entrada2 || undefined,
+      saida2: saida2 || undefined,
+      intervaloMin: intervaloManual ? intervaloMin : intervaloAutomaticoMin(atual.horarioPadrao.jornada, presencaMin(entrada1, saida2 || saida1), atual.horarioPadrao.intervaloMin),
+      intervaloManual,
+      localNome,
+      abrirLocal,
+      horarioDiferenciado,
+      freelancer,
+      bhLiberadoMin,
+    }]
+  }, [state.escala, atual, data, registro.id, codigo, turno, entrada1, saida1, entrada2, saida2, intervaloManual, intervaloMin, localNome, abrirLocal, horarioDiferenciado, freelancer, bhLiberadoMin, trabalha])
+  const saldo = calcularSaldoDia(atual, data, previewEscala)
+  const metricas = metricasDia2026(atual, data, previewEscala)
+  const cargas = cargasContinuasDoProdutor(atual.id, data, state.solicitacoes)
+  const sobrepoe = eventosSobrepostos(selecionados)
+
+  function persistir(next?: Partial<{
+    codigo: CodigoEscala
+    turno: TurnoEscala
+    entrada1: string
+    saida1: string
+    entrada2: string
+    saida2: string
+    intervaloManual: boolean
+    intervaloMin: number
+    localNome: string
+    abrirLocal: boolean
+    horarioDiferenciado: boolean
+    freelancer: boolean
+    bhLiberadoMin: number
+  }>) {
+    const cod = next?.codigo ?? codigo
+    const trab = cod === 'trabalho'
+    const e1 = next?.entrada1 ?? entrada1
+    const s1 = next?.saida1 ?? saida1
+    const e2 = next?.entrada2 ?? entrada2
+    const s2 = next?.saida2 ?? saida2
+    const manual = next?.intervaloManual ?? intervaloManual
+    const inter = next?.intervaloMin ?? intervaloMin
+    upsertEscala({
+      id: registro.id,
+      pessoaId: atual.id,
+      data,
+      tipo: tipoFromCodigo(cod),
+      status: trab ? 'trabalho' : cod === 'compensacao' ? 'compensacao' : cod.startsWith('folga') ? 'folga' : 'ausencia',
+      codigo: cod,
+      turno: next?.turno ?? turno,
+      turnoInicio: trab ? e1 : undefined,
+      turnoFim: trab ? (s2 || s1) : undefined,
+      entrada1: trab ? e1 : undefined,
+      saida1: trab ? s1 : undefined,
+      entrada2: trab && e2 ? e2 : undefined,
+      saida2: trab && s2 ? s2 : undefined,
+      intervaloMin: trab ? (manual ? inter : intervaloAutomaticoMin(atual.horarioPadrao.jornada, presencaMin(e1, s2 || s1), atual.horarioPadrao.intervaloMin)) : 0,
+      intervaloManual: manual,
+      eventoIds: selecionados.map((e) => idEventoPai(e.id)),
+      reservaIds: selecionados.map((e) => (state.solicitacoes.find((s) => s.id === idEventoPai(e.id)) ?? e).reservaId).filter((x): x is string => Boolean(x)),
+      localNome: next?.localNome ?? localNome,
+      abrirLocal: next?.abrirLocal ?? abrirLocal,
+      horarioDiferenciado: next?.horarioDiferenciado ?? horarioDiferenciado,
+      freelancer: next?.freelancer ?? freelancer,
+      bhLiberadoMin: next?.bhLiberadoMin ?? bhLiberadoMin,
+      campus: atual.campus === 'POA' ? 'POA' : 'SL',
+    })
+  }
+
+  return (
+    <>
+      <div className="drawer-backdrop" onClick={onClose} />
+      <div className="modal" role="dialog" aria-label={`Escala de ${atual.apelido}`}>
+        <div className="row" style={{ justifyContent: 'space-between' }}>
+          <h2>Escala de {atual.apelido} — {formatDateBR(data)}</h2>
+          <button className="btn ghost" type="button" onClick={onClose}>Fechar</button>
+        </div>
+        <p className="muted">Jornada padrão {atual.horarioPadrao.jornada} · intervalo {atual.horarioPadrao.intervaloMin} min · o sistema sugere, a decisão continua humana.</p>
+
+        <div className="field">
+          <label>Código</label>
+          <select value={codigo} disabled={!gestor} onChange={(e) => { const v = e.target.value as CodigoEscala; setCodigo(v); persistir({ codigo: v }) }}>
+            {CODIGOS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+          </select>
+        </div>
+
+        {trabalha && (
+          <>
+            <div className="grid-3">
+              <div className="field">
+                <label>Turno</label>
+                <select value={turno} disabled={!gestor} onChange={(e) => { const v = e.target.value as TurnoEscala; setTurno(v); persistir({ turno: v }) }}>
+                  <option value="M/T">M/T</option>
+                  <option value="T/N">T/N</option>
+                </select>
+              </div>
+              <div className="field">
+                <label>Entrada 1</label>
+                <input className={abrirLocal ? 'entrada-abrir' : horarioDiferenciado ? 'horario-diff' : ''} type="time" value={entrada1} disabled={!gestor} onChange={(e) => { setEntrada1(e.target.value); persistir({ entrada1: e.target.value }) }} />
+              </div>
+              <div className="field">
+                <label>Saída 1</label>
+                <input type="time" value={saida1} disabled={!gestor} onChange={(e) => { setSaida1(e.target.value); persistir({ saida1: e.target.value }) }} />
+              </div>
+              <div className="field">
+                <label>Entrada 2</label>
+                <input type="time" value={entrada2} disabled={!gestor} onChange={(e) => { setEntrada2(e.target.value); persistir({ entrada2: e.target.value }) }} />
+              </div>
+              <div className="field">
+                <label>Saída 2</label>
+                <input type="time" value={saida2} disabled={!gestor} onChange={(e) => { setSaida2(e.target.value); persistir({ saida2: e.target.value }) }} />
+              </div>
+              <div className="field">
+                <label>Intervalo aplicado</label>
+                <input
+                  type="number"
+                  value={intervaloManual ? intervaloMin : saldo.intervaloMin}
+                  disabled={!gestor}
+                  onChange={(e) => {
+                    setIntervaloManual(true)
+                    setIntervaloMin(Number(e.target.value))
+                    persistir({ intervaloManual: true, intervaloMin: Number(e.target.value) })
+                  }}
+                />
+                <span className="help">{intervaloManual ? 'Ajuste manual' : `Padrão do colaborador: ${atual.horarioPadrao.intervaloMin} min`}</span>
+              </div>
+            </div>
+            <div className="field">
+              <label>Local</label>
+              <input value={localNome} disabled={!gestor} onChange={(e) => { setLocalNome(e.target.value); persistir({ localNome: e.target.value }) }} />
+            </div>
+            <div className="row">
+              <label><input type="checkbox" checked={abrirLocal} disabled={!gestor} onChange={(e) => { setAbrirLocal(e.target.checked); persistir({ abrirLocal: e.target.checked }) }} /> Abrir o local do evento neste horário</label>
+              <label><input type="checkbox" checked={horarioDiferenciado} disabled={!gestor} onChange={(e) => { setHorarioDiferenciado(e.target.checked); persistir({ horarioDiferenciado: e.target.checked }) }} /> Horário diferenciado entrada/saída</label>
+              <label><input type="checkbox" checked={freelancer} disabled={!gestor} onChange={(e) => { setFreelancer(e.target.checked); persistir({ freelancer: e.target.checked }) }} /> Freelancer</label>
+            </div>
+            <div className="field">
+              <label>BH Liberado (min)</label>
+              <input type="number" value={bhLiberadoMin} disabled={!gestor} onChange={(e) => { setBhLiberadoMin(Number(e.target.value)); persistir({ bhLiberadoMin: Number(e.target.value) }) }} />
+              {atual.bhLiberadoSabado && <button className="btn secondary" type="button" disabled={!gestor} onClick={() => { setBhLiberadoMin(60); persistir({ bhLiberadoMin: 60 }) }}>Atalho sábado 01:00</button>}
+            </div>
+          </>
+        )}
+
+        <div className="kpi-grid">
+          <div className="kpi"><span className="muted">Hs diárias</span><strong>{formatHorasPlanilha(metricas.hsDiariasMin)}</strong></div>
+          <div className="kpi"><span className="muted">Horas a mais</span><strong>{formatHorasPlanilha(metricas.horasAMaisMin)}</strong></div>
+          <div className="kpi"><span className="muted">HE 100%</span><strong>{formatHorasPlanilha(metricas.he100Min)}</strong></div>
+          <div className="kpi"><span className="muted">Total Descanso</span><strong className={metricas.alertaDescanso ? 'entrada-abrir' : ''}>{metricas.descansoMin == null ? '—' : formatHorasPlanilha(metricas.descansoMin)}</strong></div>
+          <div className="kpi"><span className="muted">Impacto no banco</span><strong data-testid="impacto-banco">{formatMinutos(saldo.saldoMin)}</strong></div>
+          <div className="kpi"><span className="muted">Presença</span><strong>{formatDuracao(saldo.presencaMin)}</strong></div>
+        </div>
+        {metricas.alertaDescanso && <div className="badge red">Interjornada menor que 11h</div>}
+
+        {cargas.some((c) => c.nivel === 'alta') && (
+          <div className="badge orange">Carga alta: cuidando de documentação de {cargas.find((c) => c.nivel === 'alta')?.eventoNome}</div>
+        )}
+        {sobrepoe && <div className="badge orange">Há sobreposição de horário entre os eventos marcados.</div>}
+
+        <div className="row">
+          <strong>Eventos do dia</strong>
+          {gestor && (
+            <button className="btn secondary" type="button" onClick={() => {
+              const h = horarioPelosEventos(selecionados)
+              if (!h) return
+              setCodigo('trabalho')
+              setEntrada1(h.entrada)
+              setSaida1(h.saida)
+              persistir({ codigo: 'trabalho', entrada1: h.entrada, saida1: h.saida })
+            }}>Ajustar entrada/saída pelo(s) evento(s)</button>
+          )}
+        </div>
+
+        <div className="stack">
+          {eventos.map((e) => {
+            const pai = state.solicitacoes.find((s) => s.id === idEventoPai(e.id)) ?? e
+            const marcado = pai.equipeExecucaoIds.includes(atual.id)
+            const nomes = pai.equipeExecucaoIds.map((id) => state.pessoas.find((p) => p.id === id)?.apelido).filter(Boolean).join(', ')
+            return (
+              <button
+                key={e.id}
+                type="button"
+                className={`evento-pick ${marcado ? 'on' : ''}`}
+                disabled={!gestor}
+                onClick={() => {
+                  atualizarSolicitacao(pai.id, { equipeExecucaoIds: vincularEventoDia(pai, atual.id, !marcado) })
+                }}
+              >
+                <strong>{e.horaInicio}–{e.horaFim} · {e.nomeEvento}</strong>
+                <span>{e.localNome} · {pai.reservaId ? `ID ${pai.reservaId} · ` : ''}{pai.tipo} · {nomes || 'ninguém escalado'}</span>
+              </button>
+            )
+          })}
+          {!eventos.length && <p className="muted">Nenhum evento neste dia.</p>}
+        </div>
+      </div>
+    </>
+  )
+}

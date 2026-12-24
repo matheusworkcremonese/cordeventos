@@ -1,0 +1,75 @@
+import { useMemo, useState } from 'react'
+import { FILAS } from '../lib/workflow'
+import { solicitacoesVisiveis } from '../lib/permissions'
+import { STATUS_LABEL, type Solicitacao } from '../types'
+import { formatDateBR } from '../lib/dates'
+import { useAppState, useSessao } from '../hooks/useStore'
+import { DetailDrawer } from '../components/DetailDrawer'
+import { AlertasResumo } from '../components/AlertasResumo'
+import { alertasDoEvento } from '../services/alerts'
+
+export function FilaPage() {
+  const state = useAppState()
+  const sessao = useSessao()
+  const visiveis = solicitacoesVisiveis(sessao, state.solicitacoes)
+  const [fila, setFila] = useState(FILAS[0].status)
+  const [aberto, setAberto] = useState<Solicitacao | null>(null)
+  const lista = useMemo(() => visiveis.filter((s) => s.status === fila), [visiveis, fila])
+
+  return (
+    <div className="stack">
+      <AlertasResumo
+        eventos={visiveis}
+        bufferMontagemMin={state.bufferMontagemMin}
+        bufferDesmontagemMin={state.bufferDesmontagemMin}
+        pessoas={state.pessoas}
+        escala={state.escala}
+        onAbrir={setAberto}
+      />
+      <div className="kpi-grid">
+        {FILAS.map((f) => (
+          <button key={f.status} className="kpi" type="button" onClick={() => setFila(f.status)} style={{ textAlign: 'left', cursor: 'pointer', borderColor: fila === f.status ? '#21409A' : undefined }}>
+            <span className="muted">{f.titulo}</span>
+            <strong>{visiveis.filter((s) => s.status === f.status).length}</strong>
+          </button>
+        ))}
+      </div>
+      <div className="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Protocolo</th>
+              <th>Evento</th>
+              <th>Data</th>
+              <th>Campus</th>
+              <th>Etapa</th>
+              <th>Produtor</th>
+              <th>Alertas</th>
+            </tr>
+          </thead>
+          <tbody>
+            {lista.map((s) => {
+              const alertas = alertasDoEvento(s, state.solicitacoes, state.bufferMontagemMin, state.bufferDesmontagemMin, { pessoas: state.pessoas, escala: state.escala })
+              const destaque = s.status === 'cancelado' || s.status === 'adiado' || s.status === 'transferido'
+              return (
+              <tr key={s.id} className={`clickable ${destaque ? 'status-alerta' : ''}`} onClick={() => setAberto(s)}>
+                <td>{s.protocolo}</td>
+                <td>{s.nomeEvento}{s.ehFormatura ? ' · Formatura' : ''}</td>
+                <td>{formatDateBR(s.data)}</td>
+                <td>{s.campus}</td>
+                <td><span className={`badge ${s.status === 'aguardando_produtor' ? 'orange' : ''} ${destaque ? 'amarelo' : ''}`}>{STATUS_LABEL[s.status]}</span></td>
+                <td>{state.pessoas.find((p) => p.id === s.produtorResponsavelId)?.apelido ?? '—'}</td>
+                <td>{alertas.length ? <span className="badge orange">{alertas.length}</span> : '—'}</td>
+              </tr>
+              )
+            })}
+            {!lista.length && (
+              <tr><td colSpan={7} className="muted">Nenhum item nesta fila.</td></tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+      {aberto && <DetailDrawer item={aberto} onClose={() => setAberto(null)} />}
+    </div>
+  )
+}

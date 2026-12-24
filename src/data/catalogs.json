@@ -1,0 +1,3246 @@
+{
+  "tipos": [
+    {
+      "id": "tipo-01",
+      "nome": "Acadêmico",
+      "aprovacao": "gestao_academica",
+      "nivelAtencaoPadrao": "moderada",
+      "janelaAntesPadrao": 5,
+      "janelaDepoisPadrao": 1
+    },
+    {
+      "id": "tipo-02",
+      "nome": "Atividade de Aula",
+      "aprovacao": "gestao_academica",
+      "nivelAtencaoPadrao": "normal",
+      "janelaAntesPadrao": 1,
+      "janelaDepoisPadrao": 0
+    },
+    {
+      "id": "tipo-03",
+      "nome": "Cedência",
+      "aprovacao": "solicitante",
+      "nivelAtencaoPadrao": "moderada",
+      "janelaAntesPadrao": 5,
+      "janelaDepoisPadrao": 0
+    },
+    {
+      "id": "tipo-04",
+      "nome": "Exposição",
+      "aprovacao": "solicitante",
+      "nivelAtencaoPadrao": "normal",
+      "janelaAntesPadrao": 1,
+      "janelaDepoisPadrao": 0
+    },
+    {
+      "id": "tipo-05",
+      "nome": "Institucional",
+      "aprovacao": "solicitante",
+      "nivelAtencaoPadrao": "moderada",
+      "janelaAntesPadrao": 5,
+      "janelaDepoisPadrao": 1
+    },
+    {
+      "id": "tipo-06",
+      "nome": "Locação",
+      "aprovacao": "solicitante",
+      "nivelAtencaoPadrao": "normal",
+      "janelaAntesPadrao": 1,
+      "janelaDepoisPadrao": 0
+    },
+    {
+      "id": "tipo-07",
+      "nome": "Manutenção",
+      "aprovacao": "solicitante",
+      "nivelAtencaoPadrao": "normal",
+      "janelaAntesPadrao": 1,
+      "janelaDepoisPadrao": 0
+    },
+    {
+      "id": "tipo-08",
+      "nome": "Parceiro",
+      "aprovacao": "solicitante",
+      "nivelAtencaoPadrao": "normal",
+      "janelaAntesPadrao": 1,
+      "janelaDepoisPadrao": 0
+    },
+    {
+      "id": "tipo-09",
+      "nome": "Promocional",
+      "aprovacao": "solicitante",
+      "nivelAtencaoPadrao": "normal",
+      "janelaAntesPadrao": 1,
+      "janelaDepoisPadrao": 0
+    },
+    {
+      "id": "tipo-10",
+      "nome": "Reunião",
+      "aprovacao": "solicitante",
+      "nivelAtencaoPadrao": "normal",
+      "janelaAntesPadrao": 1,
+      "janelaDepoisPadrao": 0
+    },
+    {
+      "id": "tipo-11",
+      "nome": "Visita",
+      "aprovacao": "solicitante",
+      "nivelAtencaoPadrao": "normal",
+      "janelaAntesPadrao": 1,
+      "janelaDepoisPadrao": 0
+    }
+  ],
+  "formatos": [
+    "Presencial",
+    "Online",
+    "Híbrido"
+  ],
+  "campi": [
+    "SL",
+    "POA",
+    "Online",
+    "Fora da sede"
+  ],
+  "locais": [
+    {
+      "id": "loc-001",
+      "nome": "A definir",
+      "campus": "Ambos",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": true
+    },
+    {
+      "id": "loc-002",
+      "nome": "A01 118",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-003",
+      "nome": "A01 121b",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-004",
+      "nome": "A01 125b, A01 125c, A01 126a, A01 126b, A01 127b e A01 128a",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-005",
+      "nome": "A01 129a",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-006",
+      "nome": "A01 130a",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-007",
+      "nome": "A01 131a",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-008",
+      "nome": "A01 131b",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-009",
+      "nome": "A01 220a",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-010",
+      "nome": "A02 201a",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-011",
+      "nome": "A02 202",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-012",
+      "nome": "A02 202a",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-013",
+      "nome": "A02 203",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-014",
+      "nome": "A02 203a",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-015",
+      "nome": "A02 204a",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-016",
+      "nome": "A02 205c",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-017",
+      "nome": "A02 208a",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-018",
+      "nome": "A02 208b - Sala do futuro",
+      "campus": "SL",
+      "capacidade": 40,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-019",
+      "nome": "A02 209a",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-020",
+      "nome": "A02 213a",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-021",
+      "nome": "A02 213b",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-022",
+      "nome": "A02 216",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-023",
+      "nome": "A02 218b",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-024",
+      "nome": "A02 219",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-025",
+      "nome": "A02 219a",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-026",
+      "nome": "A02 220",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-027",
+      "nome": "A02 220a",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-028",
+      "nome": "A02 221",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-029",
+      "nome": "A02 221a",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-030",
+      "nome": "A02 222",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-031",
+      "nome": "Acervo 3A da Biblioteca",
+      "campus": "Ambos",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-032",
+      "nome": "Andar B",
+      "campus": "Ambos",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-033",
+      "nome": "Anfiteatro Padre Werner",
+      "campus": "SL",
+      "capacidade": 706,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-034",
+      "nome": "Área externa do B09",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-035",
+      "nome": "Associação Vida Nova - São Leopoldo",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-036",
+      "nome": "Aterro de Resíduos Sólidos Urbanos de São Leopoldo",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-037",
+      "nome": "Atrás do RU",
+      "campus": "Ambos",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-038",
+      "nome": "Auditório Biblioteca",
+      "campus": "SL",
+      "capacidade": 120,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-039",
+      "nome": "Auditório Centro de Cidadania e Ação Social – CCIAS (Antiga sede da Unisinos)",
+      "campus": "SL",
+      "capacidade": 150,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-040",
+      "nome": "Auditório da Biblioteca e A02 Espaço colaborativo / A028b sala do futuro / A02 213a sala de seminários I / A02 213b sala de seminários II",
+      "campus": "SL",
+      "capacidade": 150,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-041",
+      "nome": "Auditório da Biblioteca e Claraboia",
+      "campus": "SL",
+      "capacidade": 120,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-042",
+      "nome": "Auditório E09 005",
+      "campus": "SL",
+      "capacidade": 150,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-043",
+      "nome": "Auditório Maurício Berni",
+      "campus": "SL",
+      "capacidade": 97,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-044",
+      "nome": "Auditório Papa Francisco",
+      "campus": "SL",
+      "capacidade": 150,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-045",
+      "nome": "Auditório Sergio Concli Gomes",
+      "campus": "SL",
+      "capacidade": 150,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-046",
+      "nome": "Auditório Unitec",
+      "campus": "SL",
+      "capacidade": 150,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-047",
+      "nome": "B03 100",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-048",
+      "nome": "B03 109",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-049",
+      "nome": "B03 110",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-050",
+      "nome": "B03 208",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-051",
+      "nome": "B09 112",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-052",
+      "nome": "B09 204",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-053",
+      "nome": "B09 207",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-054",
+      "nome": "B09 221",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-055",
+      "nome": "B09 225",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-056",
+      "nome": "B09 228",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-057",
+      "nome": "Barco Porto Alegre 10",
+      "campus": "POA",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-058",
+      "nome": "Biblioteca",
+      "campus": "Ambos",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-059",
+      "nome": "Bistrô da Gastronomia POA",
+      "campus": "POA",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-060",
+      "nome": "Bistrô da Gastronomia SL",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-061",
+      "nome": "Bistrô Gastronomia - LABS POA",
+      "campus": "POA",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-062",
+      "nome": "Bosque",
+      "campus": "Ambos",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-063",
+      "nome": "C01 108",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-064",
+      "nome": "C01 213",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-065",
+      "nome": "C01 311",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-066",
+      "nome": "C02 123",
+      "campus": "Ambos",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-067",
+      "nome": "C02 129",
+      "campus": "Ambos",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-068",
+      "nome": "C02 212",
+      "campus": "Ambos",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-069",
+      "nome": "C05 104",
+      "campus": "Ambos",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-070",
+      "nome": "C05 108",
+      "campus": "Ambos",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-071",
+      "nome": "C06 101",
+      "campus": "Ambos",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-072",
+      "nome": "C06 110",
+      "campus": "Ambos",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-073",
+      "nome": "C06 111",
+      "campus": "Ambos",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-074",
+      "nome": "C07 108",
+      "campus": "Ambos",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-075",
+      "nome": "C08 100g",
+      "campus": "Ambos",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-076",
+      "nome": "C08 100k",
+      "campus": "Ambos",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-077",
+      "nome": "C08 100L",
+      "campus": "Ambos",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-078",
+      "nome": "C08 100P (Escola de Politécnica)",
+      "campus": "Ambos",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-079",
+      "nome": "Capela Unisinos",
+      "campus": "Ambos",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-080",
+      "nome": "CDL",
+      "campus": "Ambos",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-081",
+      "nome": "Centro de Eventos PUCRS",
+      "campus": "Ambos",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-082",
+      "nome": "Claraboia da Biblioteca",
+      "campus": "Ambos",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-083",
+      "nome": "Clínica de Fisioterapia (Laboratório A01 014)",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-084",
+      "nome": "Colégio Anchieta",
+      "campus": "Ambos",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-085",
+      "nome": "Colégio Medianeira - Curitiba",
+      "campus": "Ambos",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-086",
+      "nome": "Complexo Esportivo",
+      "campus": "Ambos",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-087",
+      "nome": "CONSEVITIS/RS",
+      "campus": "Ambos",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-088",
+      "nome": "Corredor do IHU",
+      "campus": "Ambos",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-089",
+      "nome": "Corredor próximo a Editora Unisinos",
+      "campus": "Ambos",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-090",
+      "nome": "Cozinha Pedagógica II - Porto Alegre",
+      "campus": "POA",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-091",
+      "nome": "Cozinha Pedagógica II - São Leopoldo",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-092",
+      "nome": "D02 216 (miniauditório da fotografia) Campus SL",
+      "campus": "SL",
+      "capacidade": 150,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-093",
+      "nome": "E01 121",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-094",
+      "nome": "E02 101",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-095",
+      "nome": "E02 103",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-096",
+      "nome": "E02 105",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-097",
+      "nome": "E02 108",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-098",
+      "nome": "E02 209",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-099",
+      "nome": "E03 110",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-100",
+      "nome": "E03 219",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-101",
+      "nome": "E03 219/ E03 206/ E03 214/ E03 217/ E03 212",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-102",
+      "nome": "E03 230",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-103",
+      "nome": "E03 232 - Coleção de Zoologia da Unisinos",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-104",
+      "nome": "E07 109",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-105",
+      "nome": "E07 113",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-106",
+      "nome": "E07 309",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-107",
+      "nome": "E07 407",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-108",
+      "nome": "E08",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-109",
+      "nome": "E09 005",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-110",
+      "nome": "E09 200, 201, 202, 203, 206, 207, 208, 209 (grupos) e E09 001 (apoio)",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-111",
+      "nome": "E10 005",
+      "campus": "Ambos",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-112",
+      "nome": "E11 424",
+      "campus": "Ambos",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-113",
+      "nome": "ELFV",
+      "campus": "POA",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-114",
+      "nome": "Em frente ao atendimento",
+      "campus": "Ambos",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-115",
+      "nome": "Espaço cívico – (Ambiente externo)",
+      "campus": "Ambos",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-116",
+      "nome": "Espaço Colaborativo",
+      "campus": "Ambos",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-117",
+      "nome": "Espaço Colaborativo (A02 119)",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-118",
+      "nome": "Espaço Luis Fernando Veríssimo",
+      "campus": "Ambos",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-119",
+      "nome": "Espaço PMG",
+      "campus": "Ambos",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-120",
+      "nome": "Espaço Reitoria, TEDU 802, TEDU 803 a 810, TEDU 507 e 509",
+      "campus": "POA",
+      "capacidade": 200,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-121",
+      "nome": "Espaços de convivência do Espaço Unisinos",
+      "campus": "Ambos",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-122",
+      "nome": "Esplanada das bandeiras SL",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-123",
+      "nome": "Estúdio EAD (A02 209A)",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-124",
+      "nome": "FENAC",
+      "campus": "Ambos",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-125",
+      "nome": "FIERGS",
+      "campus": "Ambos",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-126",
+      "nome": "Galeria Eventos",
+      "campus": "Ambos",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-127",
+      "nome": "Galeria Padre Milton Valente",
+      "campus": "Ambos",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-128",
+      "nome": "H02 117 - UNISINOS SL",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-129",
+      "nome": "H02 130 - UNISINOS SL",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-130",
+      "nome": "Hall B10",
+      "campus": "Ambos",
+      "capacidade": 80,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-131",
+      "nome": "Hall de entrada",
+      "campus": "Ambos",
+      "capacidade": 80,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-132",
+      "nome": "Instituto Ling",
+      "campus": "Ambos",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-133",
+      "nome": "ITT Nutrifor",
+      "campus": "Ambos",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-134",
+      "nome": "Laboratório Cirúrgico",
+      "campus": "Ambos",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-135",
+      "nome": "Laboratório da Gastronomia - Campus SL",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-136",
+      "nome": "Laboratório de Anatomia (E03 111)",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-137",
+      "nome": "Laboratório de Fisioterapia - Porto Alegre",
+      "campus": "POA",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-138",
+      "nome": "Laboratório de Fisioterapia - São Leopoldo",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-139",
+      "nome": "Laboratório de Habilidades - Porto Alegre",
+      "campus": "POA",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-140",
+      "nome": "Laboratório de Habilidades I (E03 218)",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-141",
+      "nome": "Laboratório de Habilidades II",
+      "campus": "Ambos",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-142",
+      "nome": "Laboratório de Habilidades III (E04 224)",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-143",
+      "nome": "Laboratório de imagens",
+      "campus": "Ambos",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-144",
+      "nome": "Laboratório de Informática",
+      "campus": "Ambos",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-145",
+      "nome": "Laboratório habilidades 4 (E04 129)",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-146",
+      "nome": "LABS POA",
+      "campus": "POA",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-147",
+      "nome": "LABTICS (D02 118)",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-148",
+      "nome": "Lago",
+      "campus": "Ambos",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-149",
+      "nome": "MGEO (C09 104)",
+      "campus": "Ambos",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-150",
+      "nome": "Microsoft Teams",
+      "campus": "Online",
+      "capacidade": 0,
+      "ativo": true,
+      "ignoraConflito": true
+    },
+    {
+      "id": "loc-151",
+      "nome": "Online/YouTube",
+      "campus": "Online",
+      "capacidade": 0,
+      "ativo": true,
+      "ignoraConflito": true
+    },
+    {
+      "id": "loc-152",
+      "nome": "Parque Imperatriz",
+      "campus": "Ambos",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-153",
+      "nome": "Pátio externo – Nível B",
+      "campus": "Ambos",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-154",
+      "nome": "Prédio E03 - pergolado",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-155",
+      "nome": "Prefeitura de Canoas",
+      "campus": "Ambos",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-156",
+      "nome": "Redondo",
+      "campus": "Ambos",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-157",
+      "nome": "Reitoria",
+      "campus": "Ambos",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-158",
+      "nome": "Saguão da Biblioteca",
+      "campus": "Ambos",
+      "capacidade": 80,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-159",
+      "nome": "Saguão da Biblioteca B + ELFV",
+      "campus": "POA",
+      "capacidade": 80,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-160",
+      "nome": "Sala 105 B02",
+      "campus": "Ambos",
+      "capacidade": 40,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-161",
+      "nome": "Sala Conecta 1",
+      "campus": "Ambos",
+      "capacidade": 40,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-162",
+      "nome": "Sala Conecta 2 - A01 130b",
+      "campus": "SL",
+      "capacidade": 40,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-163",
+      "nome": "Sala Conecta 3",
+      "campus": "Ambos",
+      "capacidade": 40,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-164",
+      "nome": "Sala CONSUN",
+      "campus": "Ambos",
+      "capacidade": 40,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-165",
+      "nome": "Sala Criativa",
+      "campus": "Ambos",
+      "capacidade": 40,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-166",
+      "nome": "Sala de Amamentação",
+      "campus": "Ambos",
+      "capacidade": 40,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-167",
+      "nome": "Sala de Debriefing II + Consultório II",
+      "campus": "Ambos",
+      "capacidade": 40,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-168",
+      "nome": "Sala de Habilidades I",
+      "campus": "Ambos",
+      "capacidade": 40,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-169",
+      "nome": "Sala de Seminários I (A02 213a)",
+      "campus": "SL",
+      "capacidade": 40,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-170",
+      "nome": "Sala de Seminários II (A02 213b)",
+      "campus": "SL",
+      "capacidade": 40,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-171",
+      "nome": "Sala de UTI",
+      "campus": "Ambos",
+      "capacidade": 40,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-172",
+      "nome": "Sala Debriefing III + Simulação Avancada- Cirúrgica do Laboratório E03",
+      "campus": "SL",
+      "capacidade": 40,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-173",
+      "nome": "Sala do Futuro A02 208 A",
+      "campus": "SL",
+      "capacidade": 40,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-174",
+      "nome": "Sala do TCC - Arquitetura",
+      "campus": "Ambos",
+      "capacidade": 40,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-175",
+      "nome": "Sala Ellacuría e Companheiros (B07 119)",
+      "campus": "Ambos",
+      "capacidade": 40,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-176",
+      "nome": "Sala multiuso – POA",
+      "campus": "POA",
+      "capacidade": 40,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-177",
+      "nome": "Sala Plenário (E07 403)",
+      "campus": "SL",
+      "capacidade": 40,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-178",
+      "nome": "Salas do 4º andar",
+      "campus": "Ambos",
+      "capacidade": 40,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-179",
+      "nome": "SAP Labs + UNITEC",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-180",
+      "nome": "SAP Labs Latin America",
+      "campus": "Ambos",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-181",
+      "nome": "SAP Labs Latin America e UNITEC",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-182",
+      "nome": "Sede Campestre São Leopoldo",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-183",
+      "nome": "Sede do SANE - Sociedade de Anestesiologia Ltda em Porto Alegre",
+      "campus": "POA",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-184",
+      "nome": "Teatro Unisinos",
+      "campus": "POA",
+      "capacidade": 400,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-185",
+      "nome": "Teatro Unisinos + ELFV",
+      "campus": "POA",
+      "capacidade": 400,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-186",
+      "nome": "Teatro Unisinos + ELFV + Hall de entrada",
+      "campus": "POA",
+      "capacidade": 400,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-187",
+      "nome": "Teatro Unisinos + ELFV + TEDU 803 a 807",
+      "campus": "POA",
+      "capacidade": 400,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-188",
+      "nome": "Teatro Unisinos + ELFV + TEDU 807 a 810",
+      "campus": "POA",
+      "capacidade": 400,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-189",
+      "nome": "Teatro Unisinos + TEDU 409 e 413",
+      "campus": "POA",
+      "capacidade": 400,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-190",
+      "nome": "Teatro Unisinos + TEDU 804",
+      "campus": "POA",
+      "capacidade": 400,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-191",
+      "nome": "Teatro Unisinos + TEDU 809 e 810",
+      "campus": "POA",
+      "capacidade": 400,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-192",
+      "nome": "Teatro Unisinos + TEDU 810",
+      "campus": "POA",
+      "capacidade": 400,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-193",
+      "nome": "TEDU 409",
+      "campus": "POA",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-194",
+      "nome": "TEDU 411",
+      "campus": "POA",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-195",
+      "nome": "TEDU 512",
+      "campus": "POA",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-196",
+      "nome": "TEDU 707 e 708",
+      "campus": "POA",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-197",
+      "nome": "TEDU 802",
+      "campus": "POA",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-198",
+      "nome": "TEDU 802, 807, 808, 809 e 810",
+      "campus": "POA",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-199",
+      "nome": "TEDU 803",
+      "campus": "POA",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-200",
+      "nome": "TEDU 803 a 805",
+      "campus": "POA",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-201",
+      "nome": "TEDU 803 a 806",
+      "campus": "POA",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-202",
+      "nome": "TEDU 803 a 806 e 809",
+      "campus": "POA",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-203",
+      "nome": "TEDU 803 a 808",
+      "campus": "POA",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-204",
+      "nome": "TEDU 803 a 810",
+      "campus": "POA",
+      "capacidade": 200,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-205",
+      "nome": "TEDU 803 e 804",
+      "campus": "POA",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-206",
+      "nome": "TEDU 804",
+      "campus": "POA",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-207",
+      "nome": "TEDU 804 e 805",
+      "campus": "POA",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-208",
+      "nome": "TEDU 805",
+      "campus": "POA",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-209",
+      "nome": "TEDU 805 e 806",
+      "campus": "POA",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-210",
+      "nome": "TEDU 806",
+      "campus": "POA",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-211",
+      "nome": "TEDU 806 a 810",
+      "campus": "POA",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-212",
+      "nome": "TEDU 807",
+      "campus": "POA",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-213",
+      "nome": "TEDU 807 a 809",
+      "campus": "POA",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-214",
+      "nome": "TEDU 807 a 810",
+      "campus": "POA",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-215",
+      "nome": "TEDU 807 a 810 + Hall de entrada",
+      "campus": "POA",
+      "capacidade": 80,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-216",
+      "nome": "TEDU 807 e 808",
+      "campus": "POA",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-217",
+      "nome": "TEDU 807 e 810",
+      "campus": "POA",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-218",
+      "nome": "TEDU 808",
+      "campus": "POA",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-219",
+      "nome": "TEDU 808 a 810",
+      "campus": "POA",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-220",
+      "nome": "TEDU 808 e 809",
+      "campus": "POA",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-221",
+      "nome": "TEDU 809",
+      "campus": "POA",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-222",
+      "nome": "TEDU 809 e 810",
+      "campus": "POA",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-223",
+      "nome": "TEDU 810",
+      "campus": "POA",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-224",
+      "nome": "Unitec 1",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-225",
+      "nome": "Unitec 2",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-226",
+      "nome": "Unitec 3",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-227",
+      "nome": "Unitec 4",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-228",
+      "nome": "UTI do Laboratório de Habilidades",
+      "campus": "Ambos",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    },
+    {
+      "id": "loc-229",
+      "nome": "VIZLAB (C01 404)",
+      "campus": "SL",
+      "capacidade": 50,
+      "ativo": true,
+      "ignoraConflito": false
+    }
+  ],
+  "cursos": [
+    {
+      "id": "cur-001",
+      "nome": "Administração"
+    },
+    {
+      "id": "cur-002",
+      "nome": "AFU"
+    },
+    {
+      "id": "cur-003",
+      "nome": "Análise e Desenvolvimento de Sistemas"
+    },
+    {
+      "id": "cur-004",
+      "nome": "Arquitetura e Urbanismo"
+    },
+    {
+      "id": "cur-005",
+      "nome": "Banco de dados"
+    },
+    {
+      "id": "cur-006",
+      "nome": "Biblioteca"
+    },
+    {
+      "id": "cur-007",
+      "nome": "BIHAT"
+    },
+    {
+      "id": "cur-008",
+      "nome": "Biologia"
+    },
+    {
+      "id": "cur-009",
+      "nome": "Biomedicina"
+    },
+    {
+      "id": "cur-010",
+      "nome": "CCIAS"
+    },
+    {
+      "id": "cur-011",
+      "nome": "Cedência"
+    },
+    {
+      "id": "cur-012",
+      "nome": "Ciência da Computação"
+    },
+    {
+      "id": "cur-013",
+      "nome": "Ciências Contábeis"
+    },
+    {
+      "id": "cur-014",
+      "nome": "Ciências Econômicas"
+    },
+    {
+      "id": "cur-015",
+      "nome": "Ciências Sociais"
+    },
+    {
+      "id": "cur-016",
+      "nome": "Comércio Exterior"
+    },
+    {
+      "id": "cur-017",
+      "nome": "Compartilhadas TEC Experience"
+    },
+    {
+      "id": "cur-018",
+      "nome": "Comunicação Digital"
+    },
+    {
+      "id": "cur-019",
+      "nome": "DAPF - Gestão de Pessoas"
+    },
+    {
+      "id": "cur-020",
+      "nome": "DAPF - SESMET"
+    },
+    {
+      "id": "cur-021",
+      "nome": "DEC"
+    },
+    {
+      "id": "cur-022",
+      "nome": "DEC - Diretoria de Educação Continuada"
+    },
+    {
+      "id": "cur-023",
+      "nome": "Design"
+    },
+    {
+      "id": "cur-024",
+      "nome": "Design de Produto"
+    },
+    {
+      "id": "cur-025",
+      "nome": "DGRAD"
+    },
+    {
+      "id": "cur-026",
+      "nome": "Direito"
+    },
+    {
+      "id": "cur-027",
+      "nome": "DPPGI"
+    },
+    {
+      "id": "cur-028",
+      "nome": "DRM"
+    },
+    {
+      "id": "cur-029",
+      "nome": "DRM - Eventos"
+    },
+    {
+      "id": "cur-030",
+      "nome": "DRM - Marketing"
+    },
+    {
+      "id": "cur-031",
+      "nome": "DRM - Movimento Estudantil"
+    },
+    {
+      "id": "cur-032",
+      "nome": "Educação Física"
+    },
+    {
+      "id": "cur-033",
+      "nome": "Enfermagem"
+    },
+    {
+      "id": "cur-034",
+      "nome": "Engenharia Agronômica"
+    },
+    {
+      "id": "cur-035",
+      "nome": "Engenharia Ambiental"
+    },
+    {
+      "id": "cur-036",
+      "nome": "Engenharia Biomédica"
+    },
+    {
+      "id": "cur-037",
+      "nome": "Engenharia Cartográfica e de Agrimensura"
+    },
+    {
+      "id": "cur-038",
+      "nome": "Engenharia Civil"
+    },
+    {
+      "id": "cur-039",
+      "nome": "Engenharia da Computação"
+    },
+    {
+      "id": "cur-040",
+      "nome": "Engenharia de Alimentos"
+    },
+    {
+      "id": "cur-041",
+      "nome": "Engenharia de Controle e Automação"
+    },
+    {
+      "id": "cur-042",
+      "nome": "Engenharia de Energia"
+    },
+    {
+      "id": "cur-043",
+      "nome": "Engenharia de Materiais"
+    },
+    {
+      "id": "cur-044",
+      "nome": "Engenharia de Produção"
+    },
+    {
+      "id": "cur-045",
+      "nome": "Engenharia Elétrica"
+    },
+    {
+      "id": "cur-046",
+      "nome": "Engenharia Eletrônica"
+    },
+    {
+      "id": "cur-047",
+      "nome": "Engenharia Mecânica"
+    },
+    {
+      "id": "cur-048",
+      "nome": "Engenharia Química"
+    },
+    {
+      "id": "cur-049",
+      "nome": "Escola da Saúde"
+    },
+    {
+      "id": "cur-050",
+      "nome": "Escola de Direito"
+    },
+    {
+      "id": "cur-051",
+      "nome": "Escola de Gestão e Negócios"
+    },
+    {
+      "id": "cur-052",
+      "nome": "Escola de Humanidades"
+    },
+    {
+      "id": "cur-053",
+      "nome": "Escola de Indústria Criativa"
+    },
+    {
+      "id": "cur-054",
+      "nome": "Escola Politécnica"
+    },
+    {
+      "id": "cur-055",
+      "nome": "Especialização Direito"
+    },
+    {
+      "id": "cur-056",
+      "nome": "Especialização Gestão e Negócios"
+    },
+    {
+      "id": "cur-057",
+      "nome": "Especialização Humanidades"
+    },
+    {
+      "id": "cur-058",
+      "nome": "Especialização Indústria Criativa"
+    },
+    {
+      "id": "cur-059",
+      "nome": "Especialização Politécnica"
+    },
+    {
+      "id": "cur-060",
+      "nome": "Especialização Saúde"
+    },
+    {
+      "id": "cur-061",
+      "nome": "Estética e Cosmética"
+    },
+    {
+      "id": "cur-062",
+      "nome": "Farmácia"
+    },
+    {
+      "id": "cur-063",
+      "nome": "Filosofia"
+    },
+    {
+      "id": "cur-064",
+      "nome": "Física"
+    },
+    {
+      "id": "cur-065",
+      "nome": "Física Médica"
+    },
+    {
+      "id": "cur-066",
+      "nome": "Fisioterapia"
+    },
+    {
+      "id": "cur-067",
+      "nome": "Formação Docente"
+    },
+    {
+      "id": "cur-068",
+      "nome": "Fotografia"
+    },
+    {
+      "id": "cur-069",
+      "nome": "Gastronomia"
+    },
+    {
+      "id": "cur-070",
+      "nome": "Geologia"
+    },
+    {
+      "id": "cur-071",
+      "nome": "Gestão Ambiental"
+    },
+    {
+      "id": "cur-072",
+      "nome": "Gestão Comercial"
+    },
+    {
+      "id": "cur-073",
+      "nome": "Gestão da Produção Industrial"
+    },
+    {
+      "id": "cur-074",
+      "nome": "Gestão da Tecnologia da Informação"
+    },
+    {
+      "id": "cur-075",
+      "nome": "Gestão de Recursos Humanos"
+    },
+    {
+      "id": "cur-076",
+      "nome": "Gestão Financeira"
+    },
+    {
+      "id": "cur-077",
+      "nome": "Gestão Para Inovação e Liderança"
+    },
+    {
+      "id": "cur-078",
+      "nome": "Gestão Pública"
+    },
+    {
+      "id": "cur-079",
+      "nome": "História"
+    },
+    {
+      "id": "cur-080",
+      "nome": "IHU"
+    },
+    {
+      "id": "cur-081",
+      "nome": "Instituto de Arte e Cultura"
+    },
+    {
+      "id": "cur-082",
+      "nome": "Instituto de Cultura Digital"
+    },
+    {
+      "id": "cur-083",
+      "nome": "ITT Chip"
+    },
+    {
+      "id": "cur-084",
+      "nome": "ITT Fuse"
+    },
+    {
+      "id": "cur-085",
+      "nome": "ITT Nutrifor"
+    },
+    {
+      "id": "cur-086",
+      "nome": "ITT Oceaneon"
+    },
+    {
+      "id": "cur-087",
+      "nome": "ITT Performance"
+    },
+    {
+      "id": "cur-088",
+      "nome": "Jogos Digitais"
+    },
+    {
+      "id": "cur-089",
+      "nome": "Jornalismo"
+    },
+    {
+      "id": "cur-090",
+      "nome": "Letras"
+    },
+    {
+      "id": "cur-091",
+      "nome": "LLM Direito"
+    },
+    {
+      "id": "cur-092",
+      "nome": "LLM Gestão e Negócios"
+    },
+    {
+      "id": "cur-093",
+      "nome": "LLM Humanidades"
+    },
+    {
+      "id": "cur-094",
+      "nome": "LLM Indústria Criativa"
+    },
+    {
+      "id": "cur-095",
+      "nome": "LLM Politécnica"
+    },
+    {
+      "id": "cur-096",
+      "nome": "LLM Saúde"
+    },
+    {
+      "id": "cur-097",
+      "nome": "Locação"
+    },
+    {
+      "id": "cur-098",
+      "nome": "Logística"
+    },
+    {
+      "id": "cur-099",
+      "nome": "Marketing"
+    },
+    {
+      "id": "cur-100",
+      "nome": "Matemática"
+    },
+    {
+      "id": "cur-101",
+      "nome": "MBA Direito"
+    },
+    {
+      "id": "cur-102",
+      "nome": "MBA Gestão e Negócios"
+    },
+    {
+      "id": "cur-103",
+      "nome": "MBA Humanidades"
+    },
+    {
+      "id": "cur-104",
+      "nome": "MBA Indústria Criativa"
+    },
+    {
+      "id": "cur-105",
+      "nome": "MBA Politécnica"
+    },
+    {
+      "id": "cur-106",
+      "nome": "MBA Saúde"
+    },
+    {
+      "id": "cur-107",
+      "nome": "MBE Direito"
+    },
+    {
+      "id": "cur-108",
+      "nome": "MBE Gestão e Negócios"
+    },
+    {
+      "id": "cur-109",
+      "nome": "MBE Humanidades"
+    },
+    {
+      "id": "cur-110",
+      "nome": "MBE Indústria Criativa"
+    },
+    {
+      "id": "cur-111",
+      "nome": "MBE Politécnica"
+    },
+    {
+      "id": "cur-112",
+      "nome": "MBE Saúde"
+    },
+    {
+      "id": "cur-113",
+      "nome": "Medicina"
+    },
+    {
+      "id": "cur-114",
+      "nome": "Moda"
+    },
+    {
+      "id": "cur-115",
+      "nome": "NAE"
+    },
+    {
+      "id": "cur-116",
+      "nome": "Nutrição"
+    },
+    {
+      "id": "cur-117",
+      "nome": "Pedagogia"
+    },
+    {
+      "id": "cur-118",
+      "nome": "Politécnica"
+    },
+    {
+      "id": "cur-119",
+      "nome": "Pós-LLM Direito"
+    },
+    {
+      "id": "cur-120",
+      "nome": "Pós-LLM Gestão e Negócios"
+    },
+    {
+      "id": "cur-121",
+      "nome": "Pós-LLM Humanidades"
+    },
+    {
+      "id": "cur-122",
+      "nome": "Pós-LLM Indústria Criativa"
+    },
+    {
+      "id": "cur-123",
+      "nome": "Pós-LLM Politécnica"
+    },
+    {
+      "id": "cur-124",
+      "nome": "Pós-LLM Saúde"
+    },
+    {
+      "id": "cur-125",
+      "nome": "Pós-MBA Direito"
+    },
+    {
+      "id": "cur-126",
+      "nome": "Pós-MBA Gestão e Negócios"
+    },
+    {
+      "id": "cur-127",
+      "nome": "Pós-MBA Humanidades"
+    },
+    {
+      "id": "cur-128",
+      "nome": "Pós-MBA Indústria Criativa"
+    },
+    {
+      "id": "cur-129",
+      "nome": "Pós-MBA Politécnica"
+    },
+    {
+      "id": "cur-130",
+      "nome": "Pós-MBA Saúde"
+    },
+    {
+      "id": "cur-131",
+      "nome": "PPG Educação"
+    },
+    {
+      "id": "cur-132",
+      "nome": "PPG em Administração"
+    },
+    {
+      "id": "cur-133",
+      "nome": "PPG em Alimentos, Nutrição e Saúde"
+    },
+    {
+      "id": "cur-134",
+      "nome": "PPG em Computação Aplicada"
+    },
+    {
+      "id": "cur-135",
+      "nome": "PPG em Design"
+    },
+    {
+      "id": "cur-136",
+      "nome": "PPG em Direito"
+    },
+    {
+      "id": "cur-137",
+      "nome": "PPG em Direito da Empresa e dos Negócios"
+    },
+    {
+      "id": "cur-138",
+      "nome": "PPG em Engenharia Civil"
+    },
+    {
+      "id": "cur-139",
+      "nome": "PPG em Engenharia de Produção e Sistemas"
+    },
+    {
+      "id": "cur-140",
+      "nome": "PPG em Engenharia Elétrica"
+    },
+    {
+      "id": "cur-141",
+      "nome": "PPG em Filosofia"
+    },
+    {
+      "id": "cur-142",
+      "nome": "PPG em Gestão e Negócios"
+    },
+    {
+      "id": "cur-143",
+      "nome": "PPG em Gestão Educacional"
+    },
+    {
+      "id": "cur-144",
+      "nome": "PPG em Saúde Coletiva"
+    },
+    {
+      "id": "cur-145",
+      "nome": "Processos Gerenciais"
+    },
+    {
+      "id": "cur-146",
+      "nome": "Produção Audiovisual"
+    },
+    {
+      "id": "cur-147",
+      "nome": "Produção Fonográfica"
+    },
+    {
+      "id": "cur-148",
+      "nome": "Projeto Educas"
+    },
+    {
+      "id": "cur-149",
+      "nome": "Projeto Eu-Cidadão"
+    },
+    {
+      "id": "cur-150",
+      "nome": "Projeto NEABI"
+    },
+    {
+      "id": "cur-151",
+      "nome": "Projeto PAAS"
+    },
+    {
+      "id": "cur-152",
+      "nome": "Projeto PASEC"
+    },
+    {
+      "id": "cur-153",
+      "nome": "Projeto PEI"
+    },
+    {
+      "id": "cur-154",
+      "nome": "Projeto Prasjur"
+    },
+    {
+      "id": "cur-155",
+      "nome": "Projeto Pró-maior"
+    },
+    {
+      "id": "cur-156",
+      "nome": "Projeto Vida com Arte"
+    },
+    {
+      "id": "cur-157",
+      "nome": "Psicologia"
+    },
+    {
+      "id": "cur-158",
+      "nome": "Publicidade e Propaganda"
+    },
+    {
+      "id": "cur-159",
+      "nome": "Realização Audiovisual"
+    },
+    {
+      "id": "cur-160",
+      "nome": "Redes de Computadores"
+    },
+    {
+      "id": "cur-161",
+      "nome": "Reitoria"
+    },
+    {
+      "id": "cur-162",
+      "nome": "Reitoria - Capela Unisinos"
+    },
+    {
+      "id": "cur-163",
+      "nome": "Reitoria - Memorial Jesuíta"
+    },
+    {
+      "id": "cur-164",
+      "nome": "Reitoria/DRM - Marketing"
+    },
+    {
+      "id": "cur-165",
+      "nome": "Relações Internacionais"
+    },
+    {
+      "id": "cur-166",
+      "nome": "Relações Públicas"
+    },
+    {
+      "id": "cur-167",
+      "nome": "Residência Farmácia Clínica em Ambiente Hospitalar"
+    },
+    {
+      "id": "cur-168",
+      "nome": "Residência Integrada Multiprofissional em Saúde Mental"
+    },
+    {
+      "id": "cur-169",
+      "nome": "Residência Médica em Anestesiologia"
+    },
+    {
+      "id": "cur-170",
+      "nome": "Residência Médica em Clínica Médica"
+    },
+    {
+      "id": "cur-171",
+      "nome": "Residência Médica em Ginecologia e Obstetrícia"
+    },
+    {
+      "id": "cur-172",
+      "nome": "Residência Médica em Medicina de Família e Comunidade"
+    },
+    {
+      "id": "cur-173",
+      "nome": "Residência Médica em Medicina Intensiva"
+    },
+    {
+      "id": "cur-174",
+      "nome": "Residência Médica em Pediatria"
+    },
+    {
+      "id": "cur-175",
+      "nome": "Residência Médica Integrada em Cirurgia Geral"
+    },
+    {
+      "id": "cur-176",
+      "nome": "Residência Multiprofissional em Atenção Básica"
+    },
+    {
+      "id": "cur-177",
+      "nome": "SAP Labs Latin America"
+    },
+    {
+      "id": "cur-178",
+      "nome": "Segurança da Informação"
+    },
+    {
+      "id": "cur-179",
+      "nome": "Serviço Social"
+    },
+    {
+      "id": "cur-180",
+      "nome": "Sistemas de Informação"
+    },
+    {
+      "id": "cur-181",
+      "nome": "Sistemas para Internet"
+    },
+    {
+      "id": "cur-182",
+      "nome": "Unisinos Carreiras"
+    },
+    {
+      "id": "cur-183",
+      "nome": "Unisinos Education"
+    },
+    {
+      "id": "cur-184",
+      "nome": "Unisinos In Company"
+    },
+    {
+      "id": "cur-185",
+      "nome": "UNITEC"
+    },
+    {
+      "id": "cur-186",
+      "nome": "Vestibular"
+    }
+  ],
+  "unidades": [
+    "DAPF",
+    "DEC",
+    "DGRAD",
+    "DPPGI",
+    "DMR",
+    "LOCAÇÃO",
+    "REITORIA",
+    "REITORIA/DRM",
+    "UNITEC"
+  ],
+  "acompanhamento": [
+    "Técnico e Produtora",
+    "Sem acompanhamento",
+    "Apenas no início",
+    "Produtora no início",
+    "Apenas Técnico",
+    "Apenas produtora",
+    "Apoio posto",
+    "Técnico no início",
+    "Apoio equipe web",
+    "Equipe Labtics",
+    "Laboratorista"
+  ],
+  "feriados": [
+    {
+      "data": "2027-01-01",
+      "nome": "Confraternização Universal (Nacional)",
+      "abrangencia": "todos"
+    },
+    {
+      "data": "2027-02-02",
+      "nome": "Nossa Senhora dos Navegantes (Porto Alegre)",
+      "abrangencia": "POA"
+    },
+    {
+      "data": "2027-02-08",
+      "nome": "Carnaval (segunda-feira) (Ponto facultativo)",
+      "abrangencia": "todos"
+    },
+    {
+      "data": "2027-02-09",
+      "nome": "Carnaval (terça-feira) (Ponto facultativo)",
+      "abrangencia": "todos"
+    },
+    {
+      "data": "2027-02-10",
+      "nome": "Quarta-feira de Cinzas (até 14h) (Ponto facultativo)",
+      "abrangencia": "todos"
+    },
+    {
+      "data": "2027-03-26",
+      "nome": "Paixão de Cristo (Sexta-feira Santa) (Nacional)",
+      "abrangencia": "todos"
+    },
+    {
+      "data": "2027-04-21",
+      "nome": "Tiradentes (Nacional)",
+      "abrangencia": "todos"
+    },
+    {
+      "data": "2027-05-01",
+      "nome": "Dia do Trabalho (Nacional)",
+      "abrangencia": "todos"
+    },
+    {
+      "data": "2027-05-27",
+      "nome": "Corpus Christi (Ponto facultativo / municipal)",
+      "abrangencia": "todos"
+    },
+    {
+      "data": "2027-07-25",
+      "nome": "Dia do Colono e Motorista (Imigração Alemã) (São Leopoldo)",
+      "abrangencia": "SL"
+    },
+    {
+      "data": "2027-09-07",
+      "nome": "Independência do Brasil (Nacional)",
+      "abrangencia": "todos"
+    },
+    {
+      "data": "2027-09-20",
+      "nome": "Revolução Farroupilha (Rio Grande do Sul)",
+      "abrangencia": "todos"
+    },
+    {
+      "data": "2027-10-12",
+      "nome": "Nossa Senhora Aparecida (Nacional)",
+      "abrangencia": "todos"
+    },
+    {
+      "data": "2027-11-02",
+      "nome": "Finados (Nacional)",
+      "abrangencia": "todos"
+    },
+    {
+      "data": "2027-11-15",
+      "nome": "Proclamação da República (Nacional)",
+      "abrangencia": "todos"
+    },
+    {
+      "data": "2027-11-20",
+      "nome": "Dia Nacional de Zumbi e da Consciência Negra (Nacional)",
+      "abrangencia": "todos"
+    },
+    {
+      "data": "2027-12-08",
+      "nome": "Nossa Senhora da Conceição (São Leopoldo)",
+      "abrangencia": "SL"
+    },
+    {
+      "data": "2027-12-25",
+      "nome": "Natal (Nacional)",
+      "abrangencia": "todos"
+    }
+  ],
+  "equipe": [
+    {
+      "ativo": true,
+      "podeCriar": true,
+      "podeEditar": true,
+      "podeDefinirProdutor": true,
+      "podeGerirEscala": true,
+      "id": "eq-gustavo",
+      "nome": "Gustavo",
+      "apelido": "Gustavo",
+      "email": "gustavo.direcao@unisinos.br",
+      "papel": "coordenador",
+      "perfilPlanner": "Diretor",
+      "campus": "Ambos",
+      "gerenciaAcessos": true,
+      "observacaoFuncional": "Direção · acesso total e gestão de acessos"
+    },
+    {
+      "ativo": true,
+      "podeCriar": true,
+      "podeEditar": true,
+      "podeDefinirProdutor": true,
+      "podeGerirEscala": true,
+      "id": "eq-catia",
+      "nome": "Catia Froerich",
+      "apelido": "Catia",
+      "email": "catia.froerich@unisinos.br",
+      "papel": "coordenador",
+      "perfilPlanner": "Gestora",
+      "campus": "Ambos",
+      "gerenciaAcessos": true,
+      "observacaoFuncional": "Gestão · acesso total e gestão de acessos"
+    },
+    {
+      "ativo": true,
+      "podeCriar": true,
+      "podeEditar": true,
+      "podeDefinirProdutor": true,
+      "podeGerirEscala": true,
+      "id": "eq-adriano",
+      "nome": "Adriano",
+      "apelido": "Adriano",
+      "email": "adriano.eventos@unisinos.br",
+      "papel": "coordenador",
+      "perfilPlanner": "Coordenador",
+      "campus": "SL",
+      "gerenciaAcessos": true,
+      "podeTriar": true,
+      "observacaoFuncional": "Coordenador do setor · gerencia acessos e delega definição de produtor"
+    },
+    {
+      "ativo": true,
+      "podeCriar": true,
+      "podeEditar": true,
+      "podeDefinirProdutor": true,
+      "podeGerirEscala": false,
+      "id": "eq-09",
+      "nome": "Jonas Eduardo Souza de Oliveira",
+      "apelido": "Jonas",
+      "email": "jonasoliveira2@unisinos.br",
+      "papel": "produtor",
+      "perfilPlanner": "Produtor",
+      "campus": "SL",
+      "podeTriar": true,
+      "observacaoFuncional": "SL · contratos, disponibilidade de espaços, eventos externos, relatórios, acompanha quando escalado",
+      "bhLiberadoSabado": true
+    },
+    {
+      "ativo": true,
+      "podeCriar": true,
+      "podeEditar": true,
+      "podeDefinirProdutor": false,
+      "podeGerirEscala": true,
+      "id": "eq-17",
+      "nome": "Pamella Aguirre Vieira",
+      "apelido": "Pamella",
+      "email": "pamellaaguirre@unisinos.br",
+      "papel": "produtor",
+      "perfilPlanner": "Produtor",
+      "campus": "SL",
+      "observacaoFuncional": "SL · responsável pelas escalas de produtores e técnicos em SL, compras/solicitações, relatórios",
+      "bhLiberadoSabado": true
+    },
+    {
+      "ativo": true,
+      "podeCriar": true,
+      "podeEditar": true,
+      "podeDefinirProdutor": true,
+      "podeGerirEscala": false,
+      "id": "eq-04",
+      "nome": "Caroline Lima Oliveira",
+      "apelido": "Caroline",
+      "email": "carolinelimaoli@unisinos.br",
+      "papel": "produtor",
+      "perfilPlanner": "Produtor",
+      "campus": "SL",
+      "observacaoFuncional": "SL · eventos institucionais maiores / feiras externas · pode definir produtor",
+      "diasAula": [
+        {
+          "dia": 3,
+          "turno": "noite"
+        },
+        {
+          "dia": 5,
+          "turno": "noite"
+        }
+      ],
+      "bhLiberadoSabado": true
+    },
+    {
+      "ativo": true,
+      "podeCriar": true,
+      "podeEditar": true,
+      "podeDefinirProdutor": false,
+      "podeGerirEscala": false,
+      "id": "eq-10",
+      "nome": "Julia de Mendes Lopes",
+      "apelido": "Julia",
+      "email": "julialopes4@unisinos.br",
+      "papel": "produtor",
+      "perfilPlanner": "Estagiária",
+      "campus": "SL",
+      "observacaoFuncional": "SL · Estagiária 6h · informes de confirmação para estacionamento/limpeza/alimentação/marketing",
+      "diasAula": [
+        {
+          "dia": 1,
+          "turno": "noite"
+        },
+        {
+          "dia": 3,
+          "turno": "noite"
+        },
+        {
+          "dia": 4,
+          "turno": "noite"
+        }
+      ]
+    },
+    {
+      "ativo": true,
+      "podeCriar": true,
+      "podeEditar": true,
+      "podeDefinirProdutor": false,
+      "podeGerirEscala": false,
+      "id": "eq-19",
+      "nome": "Rafaela Lico Costa",
+      "apelido": "Rafaela",
+      "email": "rafaelalc@unisinos.br",
+      "papel": "produtor",
+      "perfilPlanner": "Produtor",
+      "campus": "SL",
+      "observacaoFuncional": "SL · Formaturas de ponta a ponta + eventos internos com menor frequência",
+      "bhLiberadoSabado": true
+    },
+    {
+      "ativo": true,
+      "podeCriar": true,
+      "podeEditar": true,
+      "podeDefinirProdutor": false,
+      "podeGerirEscala": false,
+      "id": "eq-07",
+      "nome": "Jamille Elsem Leal dos Santos",
+      "apelido": "Jamille",
+      "email": "santosjamille@unisinos.br",
+      "papel": "produtor",
+      "perfilPlanner": "Produtor",
+      "campus": "SL",
+      "observacaoFuncional": "SL · eventos internos + auxilia formaturas",
+      "bhLiberadoSabado": true
+    },
+    {
+      "ativo": true,
+      "podeCriar": true,
+      "podeEditar": true,
+      "podeDefinirProdutor": false,
+      "podeGerirEscala": false,
+      "id": "eq-03",
+      "nome": "Brunna Saalfeld Robaert",
+      "apelido": "Brunna",
+      "email": "brobaert@unisinos.br",
+      "papel": "produtor",
+      "perfilPlanner": "Produtor",
+      "campus": "SL",
+      "observacaoFuncional": "SL · eventos internos + auxilia formaturas",
+      "diasAula": [
+        {
+          "dia": 1,
+          "turno": "noite"
+        },
+        {
+          "dia": 2,
+          "turno": "noite"
+        }
+      ],
+      "bhLiberadoSabado": true
+    },
+    {
+      "ativo": true,
+      "podeCriar": true,
+      "podeEditar": true,
+      "podeDefinirProdutor": false,
+      "podeGerirEscala": false,
+      "id": "eq-11",
+      "nome": "Kelly Josiane Costa Luis",
+      "apelido": "Kelly",
+      "email": "kellyluis@unisinos.br",
+      "papel": "produtor",
+      "perfilPlanner": "Produtor",
+      "campus": "SL",
+      "observacaoFuncional": "SL · eventos online + entrando em presenciais",
+      "bhLiberadoSabado": true
+    },
+    {
+      "ativo": true,
+      "podeCriar": false,
+      "podeEditar": false,
+      "podeDefinirProdutor": false,
+      "podeGerirEscala": false,
+      "id": "eq-16",
+      "nome": "Matheus",
+      "apelido": "Matheus",
+      "email": "matheuscremonese@unisinos.br",
+      "papel": "tecnico",
+      "perfilPlanner": "Técnico",
+      "campus": "SL",
+      "observacaoFuncional": "SL · Técnico — som/luz/vídeo, manutenção, organização de espaços, compras de insumos"
+    },
+    {
+      "ativo": true,
+      "podeCriar": false,
+      "podeEditar": false,
+      "podeDefinirProdutor": false,
+      "podeGerirEscala": false,
+      "id": "eq-18",
+      "nome": "Rafael Oliveira Decarli",
+      "apelido": "Rafael",
+      "email": "rdecarli@unisinos.br",
+      "papel": "tecnico",
+      "perfilPlanner": "Técnico",
+      "campus": "SL",
+      "observacaoFuncional": "SL · Técnico — operação padrão"
+    },
+    {
+      "ativo": true,
+      "podeCriar": true,
+      "podeEditar": true,
+      "podeDefinirProdutor": false,
+      "podeGerirEscala": false,
+      "id": "eq-poa-p1",
+      "nome": "Produtora POA 1",
+      "apelido": "Produtora POA 1",
+      "email": "produtora.poa1@unisinos.br",
+      "papel": "produtor",
+      "perfilPlanner": "Produtor",
+      "campus": "POA",
+      "observacaoFuncional": "POA · slot editável",
+      "bhLiberadoSabado": true
+    },
+    {
+      "ativo": true,
+      "podeCriar": true,
+      "podeEditar": true,
+      "podeDefinirProdutor": false,
+      "podeGerirEscala": false,
+      "id": "eq-poa-p2",
+      "nome": "Produtora POA 2",
+      "apelido": "Produtora POA 2",
+      "email": "produtora.poa2@unisinos.br",
+      "papel": "produtor",
+      "perfilPlanner": "Produtor",
+      "campus": "POA",
+      "observacaoFuncional": "POA · slot editável",
+      "bhLiberadoSabado": true
+    },
+    {
+      "ativo": true,
+      "podeCriar": true,
+      "podeEditar": true,
+      "podeDefinirProdutor": false,
+      "podeGerirEscala": false,
+      "id": "eq-poa-p3",
+      "nome": "Produtora POA 3",
+      "apelido": "Produtora POA 3",
+      "email": "produtora.poa3@unisinos.br",
+      "papel": "produtor",
+      "perfilPlanner": "Produtor",
+      "campus": "POA",
+      "observacaoFuncional": "POA · slot editável",
+      "bhLiberadoSabado": true
+    },
+    {
+      "ativo": true,
+      "podeCriar": true,
+      "podeEditar": true,
+      "podeDefinirProdutor": false,
+      "podeGerirEscala": false,
+      "id": "eq-poa-p4",
+      "nome": "Produtora POA 4",
+      "apelido": "Produtora POA 4",
+      "email": "produtora.poa4@unisinos.br",
+      "papel": "produtor",
+      "perfilPlanner": "Produtor",
+      "campus": "POA",
+      "observacaoFuncional": "POA · slot editável",
+      "bhLiberadoSabado": true
+    },
+    {
+      "ativo": true,
+      "podeCriar": true,
+      "podeEditar": true,
+      "podeDefinirProdutor": false,
+      "podeGerirEscala": false,
+      "id": "eq-poa-est",
+      "nome": "Estagiária POA (6h)",
+      "apelido": "Estagiária POA",
+      "email": "estagiaria.poa@unisinos.br",
+      "papel": "produtor",
+      "perfilPlanner": "Estagiária",
+      "campus": "POA",
+      "observacaoFuncional": "POA · Estagiária 6h · slot editável"
+    },
+    {
+      "ativo": true,
+      "podeCriar": true,
+      "podeEditar": true,
+      "podeDefinirProdutor": false,
+      "podeGerirEscala": true,
+      "id": "eq-06",
+      "nome": "Claiton Saldanha Duarte",
+      "apelido": "Claiton",
+      "email": "claitonsd@unisinos.br",
+      "papel": "tecnico",
+      "perfilPlanner": "Técnico Sr",
+      "campus": "POA",
+      "observacaoFuncional": "POA · Técnico Sr — gerencia equipe/escalas de técnicos e produtores de POA, documental e compras",
+      "guiasLiberadas": [
+        "solicitar",
+        "fila",
+        "agenda",
+        "escala",
+        "relatorios"
+      ],
+      "podeTriar": true
+    },
+    {
+      "ativo": true,
+      "podeCriar": false,
+      "podeEditar": false,
+      "podeDefinirProdutor": false,
+      "podeGerirEscala": false,
+      "id": "eq-15",
+      "nome": "Marlon Netto da Silva",
+      "apelido": "Marlon",
+      "email": "marlonnetto@unisinos.br",
+      "papel": "tecnico",
+      "perfilPlanner": "Técnico",
+      "campus": "POA",
+      "observacaoFuncional": "POA · Técnico — braço direito operacional em POA"
+    },
+    {
+      "ativo": true,
+      "podeCriar": false,
+      "podeEditar": false,
+      "podeDefinirProdutor": false,
+      "podeGerirEscala": false,
+      "id": "eq-14",
+      "nome": "Marcus Vinicius Kersting Gomes",
+      "apelido": "Marcus",
+      "email": "marcuskersting@unisinos.br",
+      "papel": "tecnico",
+      "perfilPlanner": "Técnico",
+      "campus": "POA",
+      "observacaoFuncional": "POA · Técnico — foco em som + operação padrão",
+      "diasAula": [
+        {
+          "dia": 3,
+          "turno": "tarde"
+        }
+      ]
+    },
+    {
+      "ativo": true,
+      "podeCriar": false,
+      "podeEditar": false,
+      "podeDefinirProdutor": false,
+      "podeGerirEscala": false,
+      "id": "eq-02",
+      "nome": "Arthur da Silva Credideu",
+      "apelido": "Arthur",
+      "email": "acredideu@unisinos.br",
+      "papel": "tecnico",
+      "perfilPlanner": "Técnico",
+      "campus": "POA",
+      "observacaoFuncional": "POA · Técnico — edição de músicas de formandos + operação"
+    },
+    {
+      "ativo": true,
+      "podeCriar": false,
+      "podeEditar": false,
+      "podeDefinirProdutor": false,
+      "podeGerirEscala": false,
+      "id": "eq-ga",
+      "nome": "Gestão Acadêmica (demo)",
+      "apelido": "Gestão Acadêmica",
+      "email": "gestao.academica@unisinos.br",
+      "papel": "gestao_academica",
+      "perfilPlanner": "Gestão Acadêmica",
+      "campus": "Ambos"
+    },
+    {
+      "ativo": true,
+      "podeCriar": false,
+      "podeEditar": false,
+      "podeDefinirProdutor": false,
+      "podeGerirEscala": false,
+      "id": "eq-sol",
+      "nome": "Ana Souza (solicitante demo)",
+      "apelido": "Ana Souza",
+      "email": "ana.souza@edu.unisinos.br",
+      "papel": "solicitante",
+      "perfilPlanner": "Solicitante",
+      "campus": "SL"
+    }
+  ],
+  "produtoras": [
+    "Jonas",
+    "Pamella",
+    "Caroline",
+    "Julia",
+    "Rafaela",
+    "Jamille",
+    "Brunna",
+    "Kelly",
+    "Produtora POA 1",
+    "Produtora POA 2",
+    "Produtora POA 3",
+    "Produtora POA 4",
+    "Estagiária POA"
+  ],
+  "tecnicos": [
+    "Matheus",
+    "Rafael",
+    "Claiton",
+    "Marlon",
+    "Marcus",
+    "Arthur"
+  ]
+}

@@ -1,0 +1,260 @@
+import { useState } from 'react'
+import { catalogs } from '../data/catalogs'
+import { GUIAS_APP, PAPEL_LABEL, type GuiaApp, type ModeloInformativo, type Papel, type Pessoa } from '../types'
+import { adicionarPessoa, atualizarModelo, atualizarPessoa, setBuffers } from '../services/store'
+import { useAppState, useSessao } from '../hooks/useStore'
+import { podeVerCadastros } from '../lib/permissions'
+import { horarioPadraoBase } from '../lib/jornada'
+import { guiasPadrao } from '../lib/acesso'
+import { HorarioPadraoEditor } from '../components/HorarioPadraoEditor'
+
+export function CadastrosPage() {
+  const state = useAppState()
+  const sessao = useSessao()
+  const [aba, setAba] = useState<'equipe' | 'acessos' | 'delegacao' | 'tipos' | 'modelos'>('equipe')
+  const [editando, setEditando] = useState<Pessoa | null>(null)
+  const [acessoId, setAcessoId] = useState<string | null>(null)
+  const [novoEmail, setNovoEmail] = useState('')
+  const [novoNome, setNovoNome] = useState('')
+  const [novoPapel, setNovoPapel] = useState<Papel>('produtor')
+  const acesso = state.pessoas.find((p) => p.id === acessoId) ?? null
+  if (!podeVerCadastros(sessao)) return <p>Acesso restrito ao Coordenador/Gestor.</p>
+
+  function toggleGuia(pessoa: Pessoa, guia: GuiaApp) {
+    const atual = pessoa.guiasLiberadas.includes(guia)
+      ? pessoa.guiasLiberadas.filter((g) => g !== guia)
+      : [...pessoa.guiasLiberadas, guia]
+    atualizarPessoa(pessoa.id, { guiasLiberadas: atual })
+  }
+
+  return (
+    <div className="stack">
+      <div className="kpi-grid">
+        <div className="kpi"><span className="muted">Equipe</span><strong>{catalogs.equipe.filter((p) => p.papel !== 'solicitante' && p.papel !== 'gestao_academica').length}</strong></div>
+        <div className="kpi"><span className="muted">Locais</span><strong>{catalogs.locais.length}</strong></div>
+        <div className="kpi"><span className="muted">Cursos</span><strong>{catalogs.cursos.length}</strong></div>
+        <div className="kpi"><span className="muted">Feriados 2027</span><strong>{catalogs.feriados.length}</strong></div>
+      </div>
+
+      <div className="row">
+        <button className={`btn ${aba === 'equipe' ? '' : 'secondary'}`} type="button" onClick={() => setAba('equipe')}>Equipe</button>
+        <button className={`btn ${aba === 'acessos' ? '' : 'secondary'}`} type="button" onClick={() => setAba('acessos')}>Acessos da Equipe</button>
+        <button className={`btn ${aba === 'delegacao' ? '' : 'secondary'}`} type="button" onClick={() => setAba('delegacao')}>Delegação</button>
+        <button className={`btn ${aba === 'tipos' ? '' : 'secondary'}`} type="button" onClick={() => setAba('tipos')}>Tipos e buffers</button>
+        <button className={`btn ${aba === 'modelos' ? '' : 'secondary'}`} type="button" onClick={() => setAba('modelos')}>Modelos de Informativo</button>
+      </div>
+
+      {aba === 'equipe' && (
+        <div className="card">
+          <h2>Equipe e horário padrão</h2>
+          <p className="muted">Equipe real de SL e POA, com jornada, intervalo editável e observação funcional.</p>
+          <table>
+            <thead><tr><th>Nome</th><th>Campus</th><th>Papel</th><th>Jornada</th><th>Observação</th><th></th></tr></thead>
+            <tbody>
+              {state.pessoas.filter((p) => p.papel !== 'solicitante' && p.papel !== 'gestao_academica').map((p) => (
+                <tr key={p.id}>
+                  <td>{p.nome}</td>
+                  <td>{p.campus}</td>
+                  <td>{PAPEL_LABEL[p.papel]}</td>
+                  <td>{p.horarioPadrao.jornada} · {p.horarioPadrao.intervaloMin} min</td>
+                  <td className="muted">{p.observacaoFuncional || '—'}</td>
+                  <td><button className="btn secondary" type="button" onClick={() => setEditando(p)}>Horários</button></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {aba === 'acessos' && (
+        <div className="card stack" data-testid="acessos-equipe">
+          <h2>Acessos da Equipe</h2>
+          <p className="muted">Cadastre pelo e-mail institucional e marque as guias liberadas. Quem entra pela Intranet sem cadastro vê só Solicitar.</p>
+          {sessao.gerenciaAcessos || sessao.papel === 'coordenador' ? (
+            <>
+              <div className="grid-3">
+                <div className="field"><label>E-mail institucional</label><input value={novoEmail} onChange={(e) => setNovoEmail(e.target.value)} placeholder="nome@unisinos.br" /></div>
+                <div className="field"><label>Nome</label><input value={novoNome} onChange={(e) => setNovoNome(e.target.value)} /></div>
+                <div className="field">
+                  <label>Papel</label>
+                  <select value={novoPapel} onChange={(e) => setNovoPapel(e.target.value as Papel)}>
+                    {Object.entries(PAPEL_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                  </select>
+                </div>
+              </div>
+              <button className="btn" type="button" onClick={() => {
+                if (!novoEmail.includes('@') || !novoNome.trim()) return
+                const id = `eq-${crypto.randomUUID().slice(0, 8)}`
+                adicionarPessoa({
+                  id,
+                  nome: novoNome.trim(),
+                  apelido: novoNome.trim().split(' ')[0],
+                  email: novoEmail.trim().toLowerCase(),
+                  papel: novoPapel,
+                  perfilPlanner: PAPEL_LABEL[novoPapel],
+                  campus: 'Ambos',
+                  ativo: true,
+                  podeCriar: novoPapel !== 'tecnico' && novoPapel !== 'solicitante',
+                  podeEditar: novoPapel !== 'tecnico' && novoPapel !== 'solicitante',
+                  podeDefinirProdutor: novoPapel === 'coordenador',
+                  podeGerirEscala: novoPapel === 'coordenador' || novoPapel === 'responsavel_escala',
+                  horarioPadrao: horarioPadraoBase(novoPapel === 'tecnico' ? '6h' : '8h'),
+                  guiasLiberadas: guiasPadrao(novoPapel),
+                  gerenciaAcessos: novoPapel === 'coordenador',
+                  podeTriar: novoPapel === 'coordenador' || novoPapel === 'produtor',
+                })
+                setNovoEmail('')
+                setNovoNome('')
+                setAcessoId(id)
+              }}>Cadastrar acesso</button>
+              <table>
+                <thead><tr><th>Nome</th><th>E-mail</th><th>Papel</th><th>Guias</th><th></th></tr></thead>
+                <tbody>
+                  {state.pessoas.map((p) => (
+                    <tr key={p.id}>
+                      <td>{p.nome}</td>
+                      <td>{p.email}</td>
+                      <td>{PAPEL_LABEL[p.papel]}</td>
+                      <td>{p.guiasLiberadas.length}</td>
+                      <td><button className="btn secondary" type="button" onClick={() => setAcessoId(p.id)}>Editar</button></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </>
+          ) : <p>Somente quem gerencia acessos pode alterar esta lista.</p>}
+        </div>
+      )}
+
+      {aba === 'delegacao' && (
+        <div className="card">
+          <h2>Delegação: quem define o Produtor Responsável</h2>
+          <p className="muted">O Coordenador escolhe quais membros podem atuar na fila Aguardando Produtor(a).</p>
+          <table>
+            <thead><tr><th>Nome</th><th>Papel</th><th>Campus</th><th>Pode definir produtor</th><th>Gere escala</th></tr></thead>
+            <tbody>
+              {state.pessoas.filter((p) => p.papel !== 'solicitante').map((p) => (
+                <tr key={p.id}>
+                  <td>{p.nome}</td>
+                  <td>{PAPEL_LABEL[p.papel]}</td>
+                  <td>{p.campus}</td>
+                  <td>
+                    <input type="checkbox" checked={p.podeDefinirProdutor} onChange={(e) => atualizarPessoa(p.id, { podeDefinirProdutor: e.target.checked })} />
+                  </td>
+                  <td>
+                    <input type="checkbox" checked={p.podeGerirEscala} onChange={(e) => atualizarPessoa(p.id, { podeGerirEscala: e.target.checked })} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {aba === 'tipos' && (
+        <>
+          <div className="card row">
+            <div className="field">
+              <label>Buffer de montagem (min)</label>
+              <input type="number" value={state.bufferMontagemMin} onChange={(e) => setBuffers(Number(e.target.value), state.bufferDesmontagemMin)} />
+            </div>
+            <div className="field">
+              <label>Buffer de desmontagem (min)</label>
+              <input type="number" value={state.bufferDesmontagemMin} onChange={(e) => setBuffers(state.bufferMontagemMin, Number(e.target.value))} />
+            </div>
+          </div>
+          <div className="card">
+            <h2>Tipos e regra de Centro de Custo</h2>
+            <table>
+              <thead><tr><th>Tipo</th><th>Aprovação</th><th>Atenção padrão</th></tr></thead>
+              <tbody>
+                {catalogs.tipos.map((t) => (
+                  <tr key={t.id}>
+                    <td>{t.nome}</td>
+                    <td>{t.aprovacao === 'gestao_academica' ? 'Gestão Acadêmica informa o CC' : 'Solicitante informa CC e aprovador'}</td>
+                    <td>{t.nivelAtencaoPadrao}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+
+      {aba === 'modelos' && (
+        <div className="card stack" data-testid="modelos-informativo">
+          <h2>Modelos de Informativo</h2>
+          <p className="muted">Variáveis: {'{{titulo}}'}, {'{{data}}'}, {'{{horario}}'}, {'{{local}}'}, {'{{solicitante}}'}, {'{{centro_custo}}'}, {'{{produtor}}'}.</p>
+          {state.modelosInformativo.map((m) => (
+            <ModeloEditor key={m.id} modelo={m} />
+          ))}
+        </div>
+      )}
+
+      {editando && (
+        <>
+          <div className="drawer-backdrop" onClick={() => setEditando(null)} />
+          <div className="modal">
+            <HorarioPadraoEditor pessoa={state.pessoas.find((p) => p.id === editando.id) ?? editando} onClose={() => setEditando(null)} />
+          </div>
+        </>
+      )}
+
+      {acesso && (
+        <>
+          <div className="drawer-backdrop" onClick={() => setAcessoId(null)} />
+          <div className="modal stack" data-testid="editar-acesso">
+            <h2>{acesso.nome}</h2>
+            <p className="muted">{acesso.email} · {acesso.campus}</p>
+            {acesso.observacaoFuncional && <p className="muted">{acesso.observacaoFuncional}</p>}
+            <div className="field">
+              <label>Nome</label>
+              <input value={acesso.nome} onChange={(e) => atualizarPessoa(acesso.id, { nome: e.target.value, apelido: e.target.value.split(' ')[0] })} />
+            </div>
+            <div className="field">
+              <label>E-mail institucional</label>
+              <input value={acesso.email} onChange={(e) => atualizarPessoa(acesso.id, { email: e.target.value })} />
+            </div>
+            <div className="field">
+              <label>Campus</label>
+              <select value={acesso.campus} onChange={(e) => atualizarPessoa(acesso.id, { campus: e.target.value as Pessoa['campus'] })}>
+                <option>SL</option>
+                <option>POA</option>
+                <option>Ambos</option>
+                <option>Online</option>
+                <option>Fora da sede</option>
+              </select>
+            </div>
+            <div className="row">
+              {GUIAS_APP.map((g) => (
+                <label key={g.id}>
+                  <input type="checkbox" checked={acesso.guiasLiberadas.includes(g.id)} onChange={() => toggleGuia(state.pessoas.find((p) => p.id === acesso.id) ?? acesso, g.id)} /> {g.label}
+                </label>
+              ))}
+            </div>
+            <label><input type="checkbox" checked={acesso.gerenciaAcessos} onChange={(e) => atualizarPessoa(acesso.id, { gerenciaAcessos: e.target.checked })} /> coordenador_gestor (gerencia acessos)</label>
+            <label><input type="checkbox" checked={acesso.podeDefinirProdutor} onChange={(e) => atualizarPessoa(acesso.id, { podeDefinirProdutor: e.target.checked })} /> pode_definir_produtor</label>
+            <label><input type="checkbox" checked={acesso.podeTriar} onChange={(e) => atualizarPessoa(acesso.id, { podeTriar: e.target.checked })} /> triagem</label>
+            <button className="btn" type="button" onClick={() => setAcessoId(null)}>Fechar</button>
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
+
+function ModeloEditor({ modelo }: { modelo: ModeloInformativo }) {
+  return (
+    <div className="suggest stack">
+      <strong>{modelo.nome}</strong>
+      <div className="field">
+        <label>Assunto</label>
+        <input value={modelo.assunto} onChange={(e) => atualizarModelo(modelo.id, { assunto: e.target.value })} />
+      </div>
+      <div className="field">
+        <label>Corpo</label>
+        <textarea rows={4} value={modelo.corpo} onChange={(e) => atualizarModelo(modelo.id, { corpo: e.target.value })} />
+      </div>
+    </div>
+  )
+}
