@@ -7,6 +7,9 @@ import type { AppState, ModeloInformativo, Pessoa, PortaEntrada, Solicitacao } f
 const KEY = 'cordeventos-v2-state-v4'
 
 export function isDemoMode(): boolean {
+  const flag = import.meta.env.VITE_DEMO_MODE
+  if (flag === 'false' || flag === '0') return false
+  if (flag === 'true' || flag === '1') return true
   return !import.meta.env.VITE_SUPABASE_URL
 }
 

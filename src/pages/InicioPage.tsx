@@ -1,0 +1,234 @@
+import { useEffect, useMemo, useState } from 'react'
+import { DetailDrawer } from '../components/DetailDrawer'
+import { formatDateBR } from '../lib/dates'
+import {
+  alertasHome,
+  carregarLembretes,
+  eventosOperacao,
+  eventosProdutor,
+  eventosSemOperacaoProximaSemana,
+  feriasAtivas,
+  filaAguardandoProdutor,
+  indicadoresHome,
+  minhaEscalaSemana,
+  pendenciasDoProdutor,
+  salvarLembretes,
+  type LembreteGestao,
+} from '../lib/homeDados'
+import {
+  WIDGET_HOME_LABEL,
+  alternarWidget,
+  carregarLayoutHome,
+  layoutPersonalizado,
+  moverWidget,
+  restaurarLayoutHome,
+  salvarLayoutHome,
+  widgetsVisiveis,
+  type HomeLayoutSalvo,
+} from '../lib/homeLayout'
+import { STATUS_LABEL, type Solicitacao } from '../types'
+import { useAppState, useSessao } from '../hooks/useStore'
+
+export function InicioPage() {
+  const state = useAppState()
+  const sessao = useSessao()
+  const [layout, setLayout] = useState<HomeLayoutSalvo>(() => carregarLayoutHome(sessao))
+  const [personalizar, setPersonalizar] = useState(false)
+  const [aberto, setAberto] = useState<Solicitacao | null>(null)
+  const [lembretes, setLembretes] = useState<LembreteGestao[]>(() => carregarLembretes(sessao.id))
+  const [novoLembrete, setNovoLembrete] = useState('')
+  const visiveis = widgetsVisiveis(layout)
+
+  useEffect(() => {
+    setLayout(carregarLayoutHome(sessao))
+    setLembretes(carregarLembretes(sessao.id))
+    setPersonalizar(false)
+  }, [sessao.id])
+
+  function gravar(proximo: HomeLayoutSalvo) {
+    setLayout(proximo)
+    salvarLayoutHome(sessao.id, proximo)
+  }
+
+  const escala = useMemo(() => minhaEscalaSemana(sessao, state), [sessao, state])
+  const operacao = useMemo(() => eventosOperacao(sessao, state.solicitacoes), [sessao, state.solicitacoes])
+  const produtor = useMemo(() => eventosProdutor(sessao, state.solicitacoes), [sessao, state.solicitacoes])
+  const pendencias = useMemo(() => pendenciasDoProdutor(sessao, state.solicitacoes), [sessao, state.solicitacoes])
+  const fila = useMemo(() => filaAguardandoProdutor(state.solicitacoes), [state.solicitacoes])
+  const semOperacao = useMemo(() => eventosSemOperacaoProximaSemana(state), [state])
+  const alertas = useMemo(() => alertasHome(state), [state])
+  const indicadores = useMemo(() => indicadoresHome(state.solicitacoes), [state.solicitacoes])
+  const ferias = feriasAtivas(state.pessoas)
+
+  return (
+    <div className="stack" data-testid="inicio-equipe">
+      <div className="home-topo">
+        <p className="muted">Olá, {sessao.apelido}. Estes são os recortes do seu dia.</p>
+        <button className="btn secondary" type="button" data-testid="personalizar-inicio" onClick={() => setPersonalizar(true)}>
+          Personalizar Início
+        </button>
+      </div>
+
+      <div className="home-grid">
+        {visiveis.map((widget) => (
+          <section key={widget} className="card home-card" data-testid={`widget-${widget}`}>
+            <h2>{WIDGET_HOME_LABEL[widget]}</h2>
+            {widget === 'minha_escala' && (
+              <>
+                <p className="muted">{escala.cincoxdois.label} · banco da semana {escala.bancoSemana} · acumulado {escala.bancoAcumulado}</p>
+                <ul className="home-list">
+                  {escala.dias.map((dia) => (
+                    <li key={dia.data}>
+                      <strong>{formatDateBR(dia.data)}</strong>
+                      <span>{dia.horario}{dia.abrirLocal ? ' · Abrir local' : ''}</span>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+            {widget === 'proximos_eventos_operacao' && (
+              <ListaEventos
+                itens={operacao}
+                vazio="Nenhum evento próximo com você na operação."
+                extra={(evento) => `Abertura ${evento.aberturaPortas || '—'} · Montagem ${evento.montagemInicio || '—'}${evento.horarioObservacao ? ` · ${evento.horarioObservacao}` : ''}`}
+                onAbrir={setAberto}
+              />
+            )}
+            {widget === 'meus_eventos_produtor' && (
+              <ListaEventos
+                itens={produtor}
+                vazio="Nenhum evento sob sua produção."
+                extra={(evento) => `${evento.ehFormatura ? 'Formatura · ' : ''}${STATUS_LABEL[evento.status]}`}
+                onAbrir={setAberto}
+              />
+            )}
+            {widget === 'pendencias_informativos' && (
+              pendencias.length ? (
+                <ul className="home-list">
+                  {pendencias.map(({ evento, itens }) => (
+                    <li key={evento.id}>
+                      <button className="linkish" type="button" onClick={() => setAberto(evento)}>{evento.nomeEvento}</button>
+                      <span>{itens.join(' · ')}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : <p className="muted">Nenhuma pendência nos seus eventos.</p>
+            )}
+            {widget === 'fila_aguardando_produtor' && (
+              <ListaEventos itens={fila} vazio="Nenhum evento aguardando produtor." extra={(evento) => `${formatDateBR(evento.data)} · ${evento.campus}`} onAbrir={setAberto} />
+            )}
+            {widget === 'escala_proxima_semana' && (
+              <ListaEventos itens={semOperacao} vazio="A próxima semana já tem operação definida." extra={(evento) => `${formatDateBR(evento.data)} · ${evento.localNome}`} onAbrir={setAberto} />
+            )}
+            {widget === 'alertas_operacionais' && (
+              alertas.length ? (
+                <ul className="home-list">
+                  {alertas.slice(0, 6).map((alerta) => (
+                    <li key={alerta.id}>
+                      <strong>{alerta.titulo}</strong>
+                      <span>{alerta.detalhe}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : <p className="muted">Nenhum alerta ativo.</p>
+            )}
+            {widget === 'lembretes_gestao' && (
+              <div className="stack">
+                {ferias.map((pessoa) => (
+                  <div key={pessoa.id} className="muted">
+                    {pessoa.apelido} em férias
+                    {pessoa.delegadoParaId ? ` · delegado para ${state.pessoas.find((p) => p.id === pessoa.delegadoParaId)?.apelido}` : ''}
+                  </div>
+                ))}
+                <ul className="home-list">
+                  {lembretes.map((item) => (
+                    <li key={item.id}>
+                      <strong>{item.texto}</strong>
+                      <span>{formatDateBR(item.data)}</span>
+                    </li>
+                  ))}
+                </ul>
+                <div className="row">
+                  <input value={novoLembrete} onChange={(e) => setNovoLembrete(e.target.value)} placeholder="Novo 1:1 ou aniversário" />
+                  <button className="btn secondary" type="button" onClick={() => {
+                    if (!novoLembrete.trim()) return
+                    const proximo = [...lembretes, { id: crypto.randomUUID(), tipo: 'um_a_um' as const, texto: novoLembrete.trim(), data: '2027-08-18' }]
+                    setLembretes(proximo)
+                    salvarLembretes(sessao.id, proximo)
+                    setNovoLembrete('')
+                  }}>Adicionar</button>
+                </div>
+              </div>
+            )}
+            {widget === 'resumo_indicadores' && (
+              <div className="kpi-grid">
+                <div className="kpi"><span className="muted">Eventos do mês</span><strong>{indicadores.mes}</strong></div>
+                <div className="kpi"><span className="muted">SL</span><strong>{indicadores.sl}</strong></div>
+                <div className="kpi"><span className="muted">POA</span><strong>{indicadores.poa}</strong></div>
+                <div className="kpi"><span className="muted">Confirmados</span><strong>{indicadores.confirmados}</strong></div>
+                <div className="kpi"><span className="muted">Conclusão</span><strong>{indicadores.conclusao}%</strong></div>
+              </div>
+            )}
+          </section>
+        ))}
+      </div>
+
+      {personalizar && (
+        <>
+          <div className="drawer-backdrop" onClick={() => setPersonalizar(false)} />
+          <aside className="drawer stack" data-testid="painel-personalizar">
+            <h2>Personalizar Início</h2>
+            <p className="muted">Ative, oculte e reordene. A escolha fica salva neste usuário.</p>
+            {layout.ordem.map((widget) => (
+              <div key={widget} className="home-pref">
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={!layout.ocultos.includes(widget)}
+                    onChange={() => gravar(alternarWidget(layout, widget))}
+                  />
+                  {WIDGET_HOME_LABEL[widget]}
+                </label>
+                <div className="row">
+                  <button className="btn secondary" type="button" onClick={() => gravar(moverWidget(layout, widget, -1))}>Subir</button>
+                  <button className="btn secondary" type="button" onClick={() => gravar(moverWidget(layout, widget, 1))}>Descer</button>
+                </div>
+              </div>
+            ))}
+            <button className="btn secondary" type="button" onClick={() => {
+              setLayout(restaurarLayoutHome(sessao))
+            }}>Restaurar padrão do cargo</button>
+            <button className="btn" type="button" onClick={() => setPersonalizar(false)}>Fechar</button>
+            {layoutPersonalizado(sessao) && <p className="muted">Layout personalizado salvo.</p>}
+          </aside>
+        </>
+      )}
+
+      {aberto && <DetailDrawer item={aberto} onClose={() => setAberto(null)} />}
+    </div>
+  )
+}
+
+function ListaEventos({
+  itens,
+  vazio,
+  extra,
+  onAbrir,
+}: {
+  itens: Solicitacao[]
+  vazio: string
+  extra: (evento: Solicitacao) => string
+  onAbrir: (evento: Solicitacao) => void
+}) {
+  if (!itens.length) return <p className="muted">{vazio}</p>
+  return (
+    <ul className="home-list">
+      {itens.slice(0, 6).map((evento) => (
+        <li key={evento.id}>
+          <button className="linkish" type="button" onClick={() => onAbrir(evento)}>{evento.nomeEvento}</button>
+          <span>{extra(evento)}</span>
+        </li>
+      ))}
+    </ul>
+  )
+}

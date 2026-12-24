@@ -548,6 +548,7 @@ ALTER TABLE perfis ADD COLUMN IF NOT EXISTS ferias_inicio date;
 ALTER TABLE perfis ADD COLUMN IF NOT EXISTS ferias_fim date;
 ALTER TABLE perfis ADD COLUMN IF NOT EXISTS delegado_para_id text REFERENCES perfis(id);
 ALTER TABLE perfis ADD COLUMN IF NOT EXISTS acesso_antes_ferias jsonb;
+ALTER TABLE perfis ADD COLUMN IF NOT EXISTS home_layout jsonb;
 ALTER TABLE solicitacoes ADD COLUMN IF NOT EXISTS origem text NOT NULL DEFAULT 'interno';
 ALTER TABLE solicitacoes DROP CONSTRAINT IF EXISTS solicitacoes_origem_chk;
 ALTER TABLE solicitacoes ADD CONSTRAINT solicitacoes_origem_chk CHECK (origem IN ('interno', 'externo'));

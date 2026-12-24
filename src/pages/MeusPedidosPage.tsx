@@ -31,7 +31,20 @@ export function MeusPedidosPage() {
           </tbody>
         </table>
       </div>
-      {aberto && <DetailDrawer item={aberto} onClose={() => setAberto(null)} />}
+      {aberto && sessao.papel === 'solicitante' && (
+        <>
+          <div className="drawer-backdrop" onClick={() => setAberto(null)} />
+          <aside className="drawer stack" data-testid="pedido-solicitante">
+            <h2>{aberto.nomeEvento}</h2>
+            <div>Protocolo {aberto.protocolo}</div>
+            <div>{formatDateBR(aberto.data)} · {aberto.horaInicio} às {aberto.horaFim}</div>
+            <div>{aberto.campus} · {aberto.localNome}</div>
+            <span className="badge">{STATUS_LABEL[aberto.status]}</span>
+            <button className="btn secondary" type="button" onClick={() => setAberto(null)}>Fechar</button>
+          </aside>
+        </>
+      )}
+      {aberto && sessao.papel !== 'solicitante' && <DetailDrawer item={aberto} onClose={() => setAberto(null)} />}
     </div>
   )
 }

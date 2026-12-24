@@ -6,8 +6,10 @@ import { resetDemo, setPortaEntrada, setSessao } from '../services/store'
 import { useAppState, useSessao } from '../hooks/useStore'
 import { isDemoMode } from '../services/store'
 import { assetUrl } from '../lib/assets'
+import { PortaSolicitante } from './PortaSolicitante'
 
 const TITLES: Record<string, string> = {
+  '/inicio': 'Início',
   '/solicitar': 'Solicitar',
   '/meus-pedidos': 'Meus pedidos',
   '/fila': 'Fila / Fluxo',
@@ -52,10 +54,29 @@ export function Layout() {
     }
     setSessao(id)
     const pessoa = state.pessoas.find((p) => p.id === id)
+    if (pessoa?.papel === 'solicitante') {
+      navigate('/solicitar')
+      return
+    }
     if (pessoa && !podeAcessarRota(pessoa, location.pathname)) {
-      const destino = navDaPessoa(pessoa)[0]?.to ?? '/solicitar'
+      const destino = navDaPessoa(pessoa)[0]?.to ?? '/inicio'
       navigate(destino)
     }
+  }
+
+  if (sessao.papel === 'solicitante') {
+    if (location.pathname === '/' || location.pathname === '/inicio') return <Navigate to="/solicitar" replace />
+    return (
+      <PortaSolicitante>
+        {liberado ? <Outlet /> : (
+          <div className="card stack" data-testid="acesso-bloqueado">
+            <h2>Acesso não liberado</h2>
+            <p>Esta área é da equipe de Eventos. Use Solicitar ou Meus pedidos.</p>
+            <button className="btn" type="button" onClick={() => navigate('/solicitar')}>Voltar à solicitação</button>
+          </div>
+        )}
+      </PortaSolicitante>
+    )
   }
 
   return (
@@ -123,7 +144,7 @@ export function Layout() {
             <div className="card stack" data-testid="acesso-bloqueado">
               <h2>Acesso não liberado</h2>
               <p>Esta guia não está liberada para o seu e-mail institucional. Use a navegação disponível ou peça ao Coordenador/Gestor em Cadastros → Acessos da Equipe.</p>
-              <button className="btn" type="button" onClick={() => navigate(nav[0]?.to ?? '/solicitar')}>Voltar à área permitida</button>
+              <button className="btn" type="button" onClick={() => navigate(nav[0]?.to ?? '/inicio')}>Voltar à área permitida</button>
             </div>
           )}
         </div>

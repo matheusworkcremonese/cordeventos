@@ -37,6 +37,7 @@ export function podeAcessarRota(pessoa: Pessoa, pathname: string): boolean {
   if (pathname === '/' || pathname === '') return true
   if (pathname.startsWith('/externo') || pathname.startsWith('/agenda-setores')) return true
   if (pessoa.statusAcesso === 'ferias' || pessoa.statusAcesso === 'desligado') return false
+  if (pathname.startsWith('/inicio')) return pessoa.papel !== 'solicitante'
   if (pathname.startsWith('/meus-pedidos')) return guiasDaPessoa(pessoa).includes('solicitar')
   const guia = GUIAS_APP.find((g) => pathname.startsWith(g.rota))
   if (!guia) return true
@@ -45,11 +46,14 @@ export function podeAcessarRota(pessoa: Pessoa, pathname: string): boolean {
 
 export function navDaPessoa(pessoa: Pessoa): { to: string; label: string }[] {
   const guias = guiasDaPessoa(pessoa)
-  const items = GUIAS_APP.filter((g) => guias.includes(g.id)).map((g) => ({ to: g.rota, label: g.label }))
-  if (guias.includes('solicitar') && pessoa.papel === 'solicitante') {
-    items.push({ to: '/meus-pedidos', label: 'Meus pedidos' })
+  if (pessoa.papel === 'solicitante') {
+    return [
+      { to: '/solicitar', label: 'Solicitar' },
+      { to: '/meus-pedidos', label: 'Meus pedidos' },
+    ]
   }
-  return items
+  const items = GUIAS_APP.filter((g) => guias.includes(g.id)).map((g) => ({ to: g.rota, label: g.label }))
+  return [{ to: '/inicio', label: 'Início' }, ...items]
 }
 
 export function rotuloDemo(pessoa: Pessoa): string {
