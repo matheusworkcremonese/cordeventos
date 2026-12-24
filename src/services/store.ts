@@ -2,9 +2,9 @@ import { criarEstadoDemo } from '../data/demoSeed'
 import { completarAcesso } from '../lib/acesso'
 import { desligarPessoa, encerrarFerias, iniciarFerias, pessoaEfetiva } from '../lib/acessosEquipe'
 import { MODELOS_PADRAO } from '../lib/informativos'
-import type { AppState, ModeloInformativo, Pessoa, Solicitacao } from '../types'
+import type { AppState, ControleFormatura, ControleGrandeEvento, FichaLocal, ModeloInformativo, Pessoa, Solicitacao } from '../types'
 
-const KEY = 'cordeventos-v2-state-v4'
+const KEY = 'cordeventos-v2-state-v5'
 
 export function isDemoMode(): boolean {
   const flag = import.meta.env.VITE_DEMO_MODE
@@ -41,6 +41,9 @@ function load(): AppState {
       dataFechamentoBanco: parsed.dataFechamentoBanco || '2027-04-30',
       diasBloqueadosBanco: parsed.diasBloqueadosBanco ?? [],
       portaEntrada: 'equipe',
+      fichasLocal: parsed.fichasLocal ?? criarEstadoDemo().fichasLocal,
+      formaturas: parsed.formaturas ?? criarEstadoDemo().formaturas,
+      grandesEventos: parsed.grandesEventos ?? criarEstadoDemo().grandesEventos,
     }
   } catch {
     return criarEstadoDemo()
@@ -150,6 +153,41 @@ export function upsertEscala(dia: AppState['escala'][number]) {
       ? state.escala.map((d) => (d.pessoaId === dia.pessoaId && d.data === dia.data ? { ...d, ...dia } : d))
       : [...state.escala, dia],
   }
+  persist()
+}
+
+export function atualizarFichaLocal(localId: string, patch: Partial<FichaLocal>) {
+  const atual = state.fichasLocal.find((f) => f.localId === localId)
+  const fichasLocal = atual
+    ? state.fichasLocal.map((f) => (f.localId === localId ? { ...f, ...patch } : f))
+    : [...state.fichasLocal, { localId, rider: '', estoque: [], manutencao: [], mobiliario: [], relatorios: [], ...patch }]
+  state = { ...state, fichasLocal }
+  persist()
+}
+
+export function atualizarFormatura(solicitacaoId: string, patch: Partial<ControleFormatura>) {
+  const atual = state.formaturas.find((f) => f.solicitacaoId === solicitacaoId)
+  const formaturas = atual
+    ? state.formaturas.map((f) => (f.solicitacaoId === solicitacaoId ? { ...f, ...patch } : f))
+    : [...state.formaturas, {
+      solicitacaoId,
+      musicas: { entrada: '', juramento: '', colacao: '', saida: '', responsavelEdicao: '' },
+      cerimonial: { roteiro: '', mestreCerimonias: '', mesaAutoridades: '' },
+      entrada: { ordemChamada: '', protocolo: '' },
+      homenagem: { homenageados: '', placas: '', falas: '' },
+      formandos: [],
+      ...patch,
+    }]
+  state = { ...state, formaturas }
+  persist()
+}
+
+export function atualizarGrandeEvento(solicitacaoId: string, patch: Partial<ControleGrandeEvento>) {
+  const atual = state.grandesEventos.find((f) => f.solicitacaoId === solicitacaoId)
+  const grandesEventos = atual
+    ? state.grandesEventos.map((f) => (f.solicitacaoId === solicitacaoId ? { ...f, ...patch } : f))
+    : [...state.grandesEventos, { solicitacaoId, orcamentos: [], rms: [], emails: [], ...patch }]
+  state = { ...state, grandesEventos }
   persist()
 }
 

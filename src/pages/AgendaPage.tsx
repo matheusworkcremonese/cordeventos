@@ -7,7 +7,10 @@ import { STATUS_LABEL, type Campus, type Solicitacao } from '../types'
 import { useAppState } from '../hooks/useStore'
 import { DetailDrawer } from '../components/DetailDrawer'
 import { AlertasResumo } from '../components/AlertasResumo'
+import { NovoEventoModal } from '../components/NovoEventoModal'
 import { alertasDoEvento } from '../services/alerts'
+import { podeCriarEventoDireto } from '../lib/visibilidade'
+import { useSessao } from '../hooks/useStore'
 
 type Vista = 'mensal' | 'semanal' | 'diaria'
 
@@ -17,6 +20,8 @@ function destaqueStatus(status: Solicitacao['status']) {
 
 export function AgendaPage() {
   const state = useAppState()
+  const sessao = useSessao()
+  const [novoEvento, setNovoEvento] = useState(false)
   const [vista, setVista] = useState<Vista>('mensal')
   const [cursor, setCursor] = useState('2027-08-18')
   const [campus, setCampus] = useState('')
@@ -71,8 +76,9 @@ export function AgendaPage() {
   }
 
   return (
-    <div className="stack">
+    <div className="stack agenda-page">
       <div className="row">
+        {podeCriarEventoDireto(sessao) && <button className="btn" type="button" data-testid="novo-evento" onClick={() => setNovoEvento(true)}>+ Novo Evento</button>}
         <button className={`btn ${vista === 'mensal' ? '' : 'secondary'}`} type="button" onClick={() => setVista('mensal')}>Mensal</button>
         <button className={`btn ${vista === 'semanal' ? '' : 'secondary'}`} type="button" onClick={() => setVista('semanal')}>Semanal</button>
         <button className={`btn ${vista === 'diaria' ? '' : 'secondary'}`} type="button" onClick={() => setVista('diaria')}>Diária</button>
@@ -96,11 +102,12 @@ export function AgendaPage() {
         pessoas={state.pessoas}
         escala={state.escala}
         onAbrir={setAberto}
+        recolhidoPorPadrao
       />
 
       {vista === 'mensal' && (
         <div>
-          <h2 style={{ marginBottom: 12 }}>{MESES[month]} {year}</h2>
+          <h2 className="agenda-mes">{MESES[month]} {year}</h2>
           <div className="cal-grid">
             {['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'].map((d) => <div key={d} className="muted">{d}</div>)}
             {monthMatrix(year, month).map((dia) => {
@@ -171,6 +178,7 @@ export function AgendaPage() {
         </div>
       )}
       {aberto && <DetailDrawer item={aberto} onClose={() => setAberto(null)} />}
+      {novoEvento && <NovoEventoModal onClose={() => setNovoEvento(false)} />}
     </div>
   )
 }

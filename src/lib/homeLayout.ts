@@ -10,6 +10,7 @@ export const WIDGETS_HOME = [
   'alertas_operacionais',
   'lembretes_gestao',
   'resumo_indicadores',
+  'fila_fluxo_produtor',
 ] as const
 
 export type WidgetHome = (typeof WIDGETS_HOME)[number]
@@ -24,6 +25,7 @@ export const WIDGET_HOME_LABEL: Record<WidgetHome, string> = {
   alertas_operacionais: 'Alertas operacionais',
   lembretes_gestao: 'Lembretes de gestão',
   resumo_indicadores: 'Resumo e indicadores',
+  fila_fluxo_produtor: 'Fila / Fluxo',
 }
 
 export interface HomeLayoutSalvo {
@@ -55,7 +57,7 @@ export function widgetsPadrao(pessoa: Pessoa): WidgetHome[] {
     return ['minha_escala', 'proximos_eventos_operacao', 'alertas_operacionais']
   }
   if (pessoa.papel === 'produtor') {
-    return ['meus_eventos_produtor', 'pendencias_informativos', 'minha_escala', 'alertas_operacionais']
+    return ['fila_fluxo_produtor', 'meus_eventos_produtor', 'pendencias_informativos', 'minha_escala', 'alertas_operacionais']
   }
   return ['alertas_operacionais']
 }

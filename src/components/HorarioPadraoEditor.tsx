@@ -1,5 +1,7 @@
 import { aplicarDiasUteis, aplicarJornada, DIAS_SEMANA } from '../lib/jornada'
+import { AVISO_BH_TOTVS, podeVerBh } from '../lib/visibilidade'
 import { atualizarPessoa } from '../services/store'
+import { useSessao } from '../hooks/useStore'
 import type { DiaAula, DiaSemana, JornadaPadrao, Pessoa, TurnoAula } from '../types'
 
 const TURNOS: { id: TurnoAula; label: string }[] = [
@@ -11,6 +13,7 @@ const TURNOS: { id: TurnoAula; label: string }[] = [
 export function HorarioPadraoEditor({ pessoa, onClose }: { pessoa: Pessoa; onClose?: () => void }) {
   const h = pessoa.horarioPadrao
   const aulas = pessoa.diasAula ?? []
+  const verBh = podeVerBh(useSessao())
 
   function salvar(patch: Partial<Pessoa['horarioPadrao']>) {
     atualizarPessoa(pessoa.id, { horarioPadrao: { ...h, ...patch } })
@@ -45,12 +48,15 @@ export function HorarioPadraoEditor({ pessoa, onClose }: { pessoa: Pessoa; onClo
           <label>Carga diária esperada (min)</label>
           <input type="number" value={h.cargaDiariaMin} onChange={(e) => salvar({ cargaDiariaMin: Number(e.target.value) })} />
         </div>
-        <div className="field">
-          <label>Banco de horas inicial (min)</label>
-          <input type="number" value={h.bancoHorasInicialMin} onChange={(e) => salvar({ bancoHorasInicialMin: Number(e.target.value) })} />
-        </div>
+        {verBh && (
+          <div className="field">
+            <label>Banco de horas inicial (min)</label>
+            <input type="number" value={h.bancoHorasInicialMin} onChange={(e) => salvar({ bancoHorasInicialMin: Number(e.target.value) })} />
+            <span className="badge">{AVISO_BH_TOTVS}</span>
+          </div>
+        )}
       </div>
-      <label><input type="checkbox" checked={Boolean(pessoa.bhLiberadoSabado)} onChange={(e) => atualizarPessoa(pessoa.id, { bhLiberadoSabado: e.target.checked })} /> BH Liberado padrão 01:00 aos sábados</label>
+      {verBh && <label><input type="checkbox" checked={Boolean(pessoa.bhLiberadoSabado)} onChange={(e) => atualizarPessoa(pessoa.id, { bhLiberadoSabado: e.target.checked })} /> BH Liberado padrão 01:00 aos sábados</label>}
       <div className="row">
         <button className="btn secondary" type="button" onClick={() => {
           const ref = h.dias[1]

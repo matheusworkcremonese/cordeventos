@@ -1,6 +1,9 @@
 import { useState } from 'react'
+import { catalogs } from '../data/catalogs'
+import { locaisParaEquipe } from '../data/locaisInfo'
 import { montarSolicitacaoExterna, validarPedidoExterno, type PedidoExterno } from '../lib/solicitacaoExterna'
 import { proximoProtocolo, salvarSolicitacao } from '../services/store'
+import { LocalModal } from '../components/LocalModal'
 import type { Formato } from '../types'
 
 const VAZIO: PedidoExterno = {
@@ -26,6 +29,8 @@ export function ExternoPage() {
   const [pedido, setPedido] = useState<PedidoExterno>(VAZIO)
   const [erro, setErro] = useState('')
   const [protocolo, setProtocolo] = useState('')
+  const [verLocal, setVerLocal] = useState(false)
+  const localEscolhido = catalogs.locais.find((l) => l.nome === pedido.espaco)
 
   function set<K extends keyof PedidoExterno>(chave: K, valor: PedidoExterno[K]) {
     setPedido((prev) => ({ ...prev, [chave]: valor }))
@@ -67,7 +72,18 @@ export function ExternoPage() {
             <option value="POA">Porto Alegre</option>
           </select>
         </div>
-        <div className="field"><label htmlFor="espaco">Espaço pretendido *</label><input id="espaco" value={pedido.espaco} onChange={(e) => set('espaco', e.target.value)} /></div>
+        <div className="field">
+          <label htmlFor="espaco">Espaço pretendido *</label>
+          <div className="row">
+            <select id="espaco" value={pedido.espaco} onChange={(e) => { set('espaco', e.target.value); if (e.target.value) setVerLocal(true) }}>
+              <option value="">Selecione</option>
+              {locaisParaEquipe(catalogs.locais).filter((l) => (l.campus === pedido.campus || l.campus === 'Ambos') && l.capacidade >= 30).map((l) => (
+                <option key={l.id} value={l.nome}>{l.nome}</option>
+              ))}
+            </select>
+            {localEscolhido && <button className="btn secondary" type="button" onClick={() => setVerLocal(true)}>Ver local</button>}
+          </div>
+        </div>
         <div className="field"><label htmlFor="data">Data *</label><input id="data" type="date" value={pedido.data} onChange={(e) => set('data', e.target.value)} /></div>
         <div className="field"><label htmlFor="horaInicio">Início *</label><input id="horaInicio" type="time" value={pedido.horaInicio} onChange={(e) => set('horaInicio', e.target.value)} /></div>
         <div className="field"><label htmlFor="horaFim">Término *</label><input id="horaFim" type="time" value={pedido.horaFim} onChange={(e) => set('horaFim', e.target.value)} /></div>
@@ -103,6 +119,7 @@ export function ExternoPage() {
       </div>
       {erro && <div className="badge red">{erro}</div>}
       <button className="btn" type="button" onClick={enviar}>Enviar solicitação externa</button>
+      {verLocal && localEscolhido && <LocalModal local={localEscolhido} onClose={() => setVerLocal(false)} />}
     </div>
   )
 }

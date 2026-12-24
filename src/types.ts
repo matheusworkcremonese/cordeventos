@@ -7,7 +7,7 @@ export type Papel =
   | 'solicitante'
 
 export type StatusAcesso = 'ativo' | 'ferias' | 'desligado'
-export type OrigemPedido = 'interno' | 'externo'
+export type OrigemPedido = 'interno' | 'externo' | 'direto'
 export type PortaEntrada = 'equipe' | 'externo' | 'setor'
 
 export interface AcessoAntesFerias {
@@ -18,15 +18,22 @@ export interface AcessoAntesFerias {
   gerenciaAcessos: boolean
   podeCriar: boolean
   podeEditar: boolean
+  podeVerBh?: boolean
+  organizaEscala?: boolean
+  designadoFormaturas?: boolean
+  designadoGrandesEventos?: boolean
 }
 
-export type GuiaApp = 'solicitar' | 'fila' | 'agenda' | 'escala' | 'relatorios' | 'cadastros'
+export type GuiaApp = 'solicitar' | 'fila' | 'agenda' | 'escala' | 'locais' | 'formaturas' | 'grandes' | 'relatorios' | 'cadastros'
 
 export const GUIAS_APP: { id: GuiaApp; label: string; rota: string }[] = [
   { id: 'solicitar', label: 'Solicitar', rota: '/solicitar' },
   { id: 'fila', label: 'Fila / Fluxo', rota: '/fila' },
   { id: 'agenda', label: 'Agenda', rota: '/agenda' },
   { id: 'escala', label: 'Escala', rota: '/escala' },
+  { id: 'locais', label: 'Locais / Técnica', rota: '/locais' },
+  { id: 'formaturas', label: 'Formaturas', rota: '/formaturas' },
+  { id: 'grandes', label: 'Grandes Eventos', rota: '/grandes-eventos' },
   { id: 'relatorios', label: 'Relatórios', rota: '/relatorios' },
   { id: 'cadastros', label: 'Cadastros', rota: '/cadastros' },
 ]
@@ -109,6 +116,9 @@ export interface Local {
   capacidade: number
   ativo: boolean
   ignoraConflito: boolean
+  descricao?: string
+  fotoUrl?: string
+  recursos?: string
 }
 
 export interface Curso {
@@ -162,6 +172,10 @@ export interface Pessoa {
   feriasFim?: string
   delegadoParaId?: string
   acessoAntesFerias?: AcessoAntesFerias
+  podeVerBh?: boolean
+  organizaEscala?: boolean
+  designadoFormaturas?: boolean
+  designadoGrandesEventos?: boolean
 }
 
 export interface HistoricoItem {
@@ -272,6 +286,99 @@ export interface Solicitacao {
   fornecedores?: LinhaFornecedor[]
   formularioOficial?: IntakeAnswers
   origem?: OrigemPedido
+  grandeEvento?: boolean
+}
+
+export type AbaLocalTecnica = 'rider' | 'estoque' | 'manutencao' | 'mobiliario' | 'relatorios'
+export type StatusFormando = 'Presente' | 'Cancelado' | 'Pendente'
+
+export interface ItemEstoqueLocal {
+  id: string
+  nome: string
+  quantidade: number
+  tipo: 'fixo' | 'insumo'
+}
+
+export interface ChamadoLocal {
+  id: string
+  titulo: string
+  tipo: 'chamado' | 'preventiva'
+  status: string
+  data: string
+}
+
+export interface LayoutMobiliario {
+  id: string
+  nome: string
+  mesas: number
+  cadeiras: number
+  onet: string
+  observacao: string
+}
+
+export interface RelatorioLocal {
+  id: string
+  data: string
+  tipo: 'uso' | 'ocorrencia'
+  texto: string
+}
+
+export interface FichaLocal {
+  localId: string
+  fotoUrl?: string
+  descricao?: string
+  rider: string
+  estoque: ItemEstoqueLocal[]
+  manutencao: ChamadoLocal[]
+  mobiliario: LayoutMobiliario[]
+  relatorios: RelatorioLocal[]
+}
+
+export interface FormandoFormatura {
+  id: string
+  nome: string
+  status: StatusFormando
+}
+
+export interface ControleFormatura {
+  solicitacaoId: string
+  musicas: { entrada: string; juramento: string; colacao: string; saida: string; responsavelEdicao: string }
+  cerimonial: { roteiro: string; mestreCerimonias: string; mesaAutoridades: string }
+  entrada: { ordemChamada: string; protocolo: string }
+  homenagem: { homenageados: string; placas: string; falas: string }
+  formandos: FormandoFormatura[]
+}
+
+export interface OrcamentoGrandeEvento {
+  id: string
+  item: string
+  fornecedor: string
+  valor: number
+  status: string
+}
+
+export interface RmGrandeEvento {
+  id: string
+  numeroRm: string
+  fornecedor: string
+  status: string
+}
+
+export interface EmailGrandeEvento {
+  id: string
+  quando: string
+  de: string
+  para: string
+  assunto: string
+  status: string
+  aprovador: string
+}
+
+export interface ControleGrandeEvento {
+  solicitacaoId: string
+  orcamentos: OrcamentoGrandeEvento[]
+  rms: RmGrandeEvento[]
+  emails: EmailGrandeEvento[]
 }
 
 export interface ModeloInformativo {
@@ -318,6 +425,9 @@ export interface AppState {
   dataFechamentoBanco: string
   diasBloqueadosBanco: string[]
   portaEntrada?: PortaEntrada
+  fichasLocal: FichaLocal[]
+  formaturas: ControleFormatura[]
+  grandesEventos: ControleGrandeEvento[]
 }
 
 export const STATUS_LABEL: Record<StatusFluxo, string> = {

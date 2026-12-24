@@ -1,4 +1,7 @@
+import { useState } from 'react'
 import { LOCAIS_POA, LOCAIS_SL, TIPOS_PARTICIPACAO, type IntakeField as Campo } from '../config/intakeSchema'
+import { localPorValorFormulario } from '../data/locaisInfo'
+import { LocalModal } from './LocalModal'
 import { linhasCorpoDocente, linhasFornecedores, linhasProgramacao } from '../lib/intakeFlow'
 import type { IntakeAnswers, IntakeValue, LinhaCorpoDocente, LinhaFornecedor, LinhaProgramacao } from '../types'
 
@@ -197,10 +200,7 @@ export function IntakeField({
       {field.type === 'textarea' ? (
         <textarea id={field.id} rows={field.maxLines ?? 3} value={String(value ?? '')} placeholder={field.placeholder} onChange={(e) => onChange(field.id, e.target.value)} />
       ) : field.type === 'select' || field.type === 'simnao' ? (
-        <select id={field.id} value={String(value ?? '')} onChange={(e) => onChange(field.id, e.target.value)}>
-          <option value="">Selecione</option>
-          {opcoesDoCampo(field, answers).map((opcao) => <option key={opcao.value} value={opcao.value}>{opcao.label}</option>)}
-        </select>
+        <LocalSelect fieldId={field.id} value={String(value ?? '')} answersCampus={String(answers.campus ?? '')} mostrarLocal={field.id === 'localOficial'} opcoes={opcoesDoCampo(field, answers)} onChange={(v) => onChange(field.id, v)} />
       ) : (
         <input
           id={field.id}
@@ -212,5 +212,34 @@ export function IntakeField({
       )}
       {field.help && <span className="help">{field.help}</span>}
     </div>
+  )
+}
+
+function LocalSelect({
+  fieldId, value, answersCampus, mostrarLocal, opcoes, onChange,
+}: {
+  fieldId: string
+  value: string
+  answersCampus: string
+  mostrarLocal: boolean
+  opcoes: { value: string; label: string }[]
+  onChange: (value: string) => void
+}) {
+  const [aberto, setAberto] = useState(false)
+  const local = mostrarLocal && value && value !== 'outra' ? localPorValorFormulario(value, answersCampus) : undefined
+  return (
+    <>
+      <div className="row">
+        <select id={fieldId} value={value} onChange={(e) => {
+          onChange(e.target.value)
+          if (mostrarLocal && e.target.value && e.target.value !== 'outra') setAberto(true)
+        }}>
+          <option value="">Selecione</option>
+          {opcoes.map((opcao) => <option key={opcao.value} value={opcao.value}>{opcao.label}</option>)}
+        </select>
+        {local && <button className="btn secondary" type="button" onClick={() => setAberto(true)}>Ver local</button>}
+      </div>
+      {aberto && local && <LocalModal local={local} onClose={() => setAberto(false)} />}
+    </>
   )
 }

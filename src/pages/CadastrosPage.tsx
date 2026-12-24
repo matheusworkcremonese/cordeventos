@@ -300,6 +300,10 @@ export function CadastrosPage() {
             <label><input type="checkbox" disabled={statusDe(acesso) !== 'ativo'} checked={acesso.gerenciaAcessos} onChange={(e) => atualizarPessoa(acesso.id, { gerenciaAcessos: e.target.checked })} /> coordenador_gestor (gerencia acessos)</label>
             <label><input type="checkbox" disabled={statusDe(acesso) !== 'ativo'} checked={acesso.podeDefinirProdutor} onChange={(e) => atualizarPessoa(acesso.id, { podeDefinirProdutor: e.target.checked })} /> pode_definir_produtor</label>
             <label><input type="checkbox" disabled={statusDe(acesso) !== 'ativo'} checked={acesso.podeTriar} onChange={(e) => atualizarPessoa(acesso.id, { podeTriar: e.target.checked })} /> triagem</label>
+            <label><input type="checkbox" disabled={statusDe(acesso) !== 'ativo'} checked={Boolean(acesso.podeVerBh)} onChange={(e) => atualizarPessoa(acesso.id, { podeVerBh: e.target.checked })} /> pode_ver_bh</label>
+            <label><input type="checkbox" disabled={statusDe(acesso) !== 'ativo'} checked={Boolean(acesso.organizaEscala)} onChange={(e) => atualizarPessoa(acesso.id, { organizaEscala: e.target.checked, podeGerirEscala: e.target.checked || acesso.podeGerirEscala, podeVerBh: e.target.checked ? true : acesso.podeVerBh })} /> organiza_escala</label>
+            <label><input type="checkbox" disabled={statusDe(acesso) !== 'ativo'} checked={Boolean(acesso.designadoFormaturas)} onChange={(e) => atualizarPessoa(acesso.id, { designadoFormaturas: e.target.checked })} /> designado_formaturas</label>
+            <label><input type="checkbox" disabled={statusDe(acesso) !== 'ativo'} checked={Boolean(acesso.designadoGrandesEventos)} onChange={(e) => atualizarPessoa(acesso.id, { designadoGrandesEventos: e.target.checked })} /> designado_grandes_eventos</label>
             <button className="btn" type="button" onClick={() => setAcessoId(null)}>Fechar</button>
           </div>
         </>

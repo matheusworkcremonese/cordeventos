@@ -6,7 +6,9 @@ import { formatDateBR } from '../lib/dates'
 import { useAppState, useSessao } from '../hooks/useStore'
 import { DetailDrawer } from '../components/DetailDrawer'
 import { AlertasResumo } from '../components/AlertasResumo'
+import { NovoEventoModal } from '../components/NovoEventoModal'
 import { alertasDoEvento } from '../services/alerts'
+import { podeCriarEventoDireto } from '../lib/visibilidade'
 
 export function FilaPage() {
   const state = useAppState()
@@ -14,10 +16,12 @@ export function FilaPage() {
   const visiveis = solicitacoesVisiveis(sessao, state.solicitacoes)
   const [fila, setFila] = useState(FILAS[0].status)
   const [aberto, setAberto] = useState<Solicitacao | null>(null)
+  const [novoEvento, setNovoEvento] = useState(false)
   const lista = useMemo(() => visiveis.filter((s) => s.status === fila), [visiveis, fila])
 
   return (
     <div className="stack">
+      {podeCriarEventoDireto(sessao) && <button className="btn" type="button" data-testid="novo-evento" onClick={() => setNovoEvento(true)}>+ Novo Evento</button>}
       <AlertasResumo
         eventos={visiveis}
         bufferMontagemMin={state.bufferMontagemMin}
@@ -54,7 +58,7 @@ export function FilaPage() {
               return (
               <tr key={s.id} className={`clickable ${destaque ? 'status-alerta' : ''}`} onClick={() => setAberto(s)}>
                 <td>{s.protocolo}</td>
-                <td>{s.nomeEvento}{s.ehFormatura ? ' · Formatura' : ''}{s.origem === 'externo' ? <> <span className="badge orange">Externo</span></> : null}</td>
+                <td>{s.nomeEvento}{s.ehFormatura ? ' · Formatura' : ''}{s.origem === 'externo' ? <> <span className="badge orange">Externo</span></> : null}{s.origem === 'direto' ? <> <span className="badge">Direto / Equipe</span></> : null}</td>
                 <td>{formatDateBR(s.data)}</td>
                 <td>{s.campus}</td>
                 <td><span className={`badge ${s.status === 'aguardando_produtor' ? 'orange' : ''} ${destaque ? 'amarelo' : ''}`}>{STATUS_LABEL[s.status]}</span></td>
@@ -70,6 +74,7 @@ export function FilaPage() {
         </table>
       </div>
       {aberto && <DetailDrawer item={aberto} onClose={() => setAberto(null)} />}
+      {novoEvento && <NovoEventoModal onClose={() => setNovoEvento(false)} />}
     </div>
   )
 }

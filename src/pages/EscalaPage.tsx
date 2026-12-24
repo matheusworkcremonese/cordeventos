@@ -16,7 +16,9 @@ import {
 } from '../lib/jornada'
 import { podeGerirEscala } from '../lib/permissions'
 import { resumoCargaPessoa, sugerirEquipeExecucao } from '../lib/scheduleSuggestion'
-import { atualizarSolicitacao } from '../services/store'
+import { folgasPadraoSemana, preencherSemanaColaborador } from '../lib/escalaHorario'
+import { AVISO_BH_TOTVS, podeVerBh, rotuloCodigoEscala } from '../lib/visibilidade'
+import { atualizarSolicitacao, upsertEscala } from '../services/store'
 import { useAppState, useSessao } from '../hooks/useStore'
 import { CODIGO_ESCALA_LABEL, type Campus, type Pessoa, type Solicitacao } from '../types'
 
@@ -32,6 +34,8 @@ export function EscalaPage() {
   const [eventoId, setEventoId] = useState('sol-12')
   const [celula, setCelula] = useState<{ pessoa: Pessoa; data: string } | null>(null)
   const [editando, setEditando] = useState<Pessoa | null>(null)
+  const [semanaPessoa, setSemanaPessoa] = useState<Pessoa | null>(null)
+  const verBh = podeVerBh(sessao)
   const semana = startOfWeekMonday(cursor)
   const dias = Array.from({ length: 7 }, (_, i) => addDays(semana, i))
   const equipe = state.pessoas.filter((p) => ['produtor', 'tecnico', 'responsavel_escala', 'coordenador'].includes(p.papel))
@@ -84,7 +88,8 @@ export function EscalaPage() {
           Próxima semana (escala da semana anterior) · {semResponsavelProxima.length} sem responsável
         </button>
       </div>
-      <p className="muted">Clique na célula para abrir o dia. O 5x2 e o banco de horas alertam; a decisão continua com quem monta a escala. Fechamento do banco: {formatDateBR(state.dataFechamentoBanco)}{bancoBloqueado ? ' · dia bloqueado para tirar banco' : ''}.</p>
+      <p className="muted">Clique na célula para abrir o dia. O 5x2 alerta; a decisão continua com quem monta a escala.{verBh ? ` Fechamento do banco: ${formatDateBR(state.dataFechamentoBanco)}${bancoBloqueado ? ' · dia bloqueado para tirar banco' : ''}.` : ''}</p>
+      {verBh && <span className="badge" data-testid="aviso-bh-totvs">{AVISO_BH_TOTVS}</span>}
 
       {vista === 'semanal' && (
         <>
@@ -100,9 +105,12 @@ export function EscalaPage() {
                   <div className="week-name">
                     <button className="linkish" type="button" onClick={() => setEditando(p)}>{p.apelido}</button>
                     <span className={`badge ${regra.ok ? 'green' : 'orange'}`} data-testid={`cincoxd-${p.apelido}`} title={regra.alertas.join(' · ') || '5x2 ok'}>{regra.label}</span>
-                    <span className={`badge ${banco > 180 ? 'orange' : banco < 0 ? 'gray' : 'green'}`} title={`Semana ${formatMinutos(semanaBanco)} · acumulado ${formatMinutos(banco)}`} data-testid={`banco-${p.apelido}`}>
-                      {formatMinutos(banco)}
-                    </span>
+                    {verBh && (
+                      <span className={`badge ${banco > 180 ? 'orange' : banco < 0 ? 'gray' : 'green'}`} title={`Semana ${formatMinutos(semanaBanco)} · acumulado ${formatMinutos(banco)}`} data-testid={`banco-${p.apelido}`}>
+                        {formatMinutos(banco)}
+                      </span>
+                    )}
+                    {gestor && <button className="btn secondary" type="button" data-testid={`preencher-semana-${p.apelido}`} onClick={() => setSemanaPessoa(p)}>Preencher semana</button>}
                   </div>
                   {dias.map((d) => {
                     const reg = registroEfetivo(p, d, state.escala)
@@ -115,13 +123,13 @@ export function EscalaPage() {
                         key={d}
                         type="button"
                         className={`week-cell cell-btn ${status !== 'trabalho' ? 'off' : ''} ${ferias ? 'ferias' : ''} ${metricas.alertaDescanso ? 'descanso-alerta' : ''}`}
-                        title={`${carga} · Horas a mais ${formatHorasPlanilha(metricas.horasAMaisMin)}`}
+                        title={verBh ? `${carga} · Horas a mais ${formatHorasPlanilha(metricas.horasAMaisMin)}` : carga}
                         onClick={() => setCelula({ pessoa: p, data: d })}
                       >
-                        <strong>{reg.codigo ? CODIGO_ESCALA_LABEL[reg.codigo] : rotuloStatus(status)}</strong>
-                        {status === 'trabalho' && <span className={`muted ${reg.abrirLocal ? 'entrada-abrir' : ''} ${reg.horarioDiferenciado ? 'horario-diff' : ''}`}>{reg.turno} · {reg.entrada1}</span>}
+                        <strong>{reg.codigo ? rotuloCodigoEscala(reg.codigo, verBh, CODIGO_ESCALA_LABEL[reg.codigo]) : rotuloStatus(status, verBh)}</strong>
+                        {status === 'trabalho' && <span className={`muted ${reg.abrirLocal ? 'entrada-abrir abrir-local' : ''} ${reg.horarioDiferenciado ? 'horario-diff' : ''}`}>{reg.turno} · {reg.entrada1}</span>}
                         {reg.freelancer && <span className="badge roxo">Freelancer</span>}
-                        <span className={carga.includes('Carga alta') ? 'carga-chip alta' : 'carga-chip'}>{formatHorasPlanilha(metricas.horasAMaisMin)}</span>
+                        {verBh && <span className={carga.includes('Carga alta') ? 'carga-chip alta' : 'carga-chip'}>{formatHorasPlanilha(metricas.horasAMaisMin)}</span>}
                       </button>
                     )
                   })}
@@ -139,7 +147,7 @@ export function EscalaPage() {
                   <strong>{p.apelido}</strong>
                   <div className="row">
                     <span className={`badge ${regra.ok ? 'green' : 'orange'}`}>{regra.label}</span>
-                    <span className="badge">{formatMinutos(banco)}</span>
+                    {verBh && <span className="badge">{formatMinutos(banco)}</span>}
                   </div>
                 </button>
               )
@@ -160,7 +168,7 @@ export function EscalaPage() {
               <thead>
                 <tr>
                   <th>Pessoa</th><th>Turno</th><th>Entrada 1</th><th>Saída 1</th><th>Entrada 2</th><th>Saída 2</th>
-                  <th>Local</th><th>Nº Reserva / Evento(s)</th><th>Hs diárias</th><th>Total Descanso</th><th>Horas a mais</th><th>BH Liberado</th><th>HE 100%</th>
+                  <th>Local</th><th>Nº Reserva / Evento(s)</th><th>Hs diárias</th><th>Total Descanso</th>{verBh && <><th>Horas a mais</th><th>BH Liberado</th><th>HE 100%</th></>}
                 </tr>
               </thead>
               <tbody>
@@ -175,8 +183,8 @@ export function EscalaPage() {
                         {p.apelido}
                         {reg.freelancer && <span className="badge roxo">Freelancer</span>}
                       </td>
-                      <td>{reg.status === 'trabalho' ? (reg.turno ?? '—') : (reg.codigo ? CODIGO_ESCALA_LABEL[reg.codigo] : '—')}</td>
-                      <td className={reg.status === 'trabalho' && reg.abrirLocal ? 'entrada-abrir' : reg.status === 'trabalho' && reg.horarioDiferenciado ? 'horario-diff' : ''}>{reg.status === 'trabalho' ? (reg.entrada1 ?? '—') : '—'}</td>
+                      <td>{reg.status === 'trabalho' ? (reg.turno ?? '—') : (reg.codigo ? rotuloCodigoEscala(reg.codigo, verBh, CODIGO_ESCALA_LABEL[reg.codigo]) : '—')}</td>
+                      <td className={reg.status === 'trabalho' && reg.abrirLocal ? 'entrada-abrir abrir-local' : reg.status === 'trabalho' && reg.horarioDiferenciado ? 'horario-diff' : ''}>{reg.status === 'trabalho' ? (reg.entrada1 ?? '—') : '—'}</td>
                       <td>{reg.status === 'trabalho' ? (reg.saida1 ?? '—') : '—'}</td>
                       <td>{reg.status === 'trabalho' ? (reg.entrada2 ?? '—') : '—'}</td>
                       <td>{reg.status === 'trabalho' ? (reg.saida2 ?? '—') : '—'}</td>
@@ -188,14 +196,14 @@ export function EscalaPage() {
                       </td>
                       <td>{formatHorasPlanilha(m.hsDiariasMin)}</td>
                       <td className={m.alertaDescanso ? 'entrada-abrir' : ''}>{m.descansoMin == null ? '—' : formatHorasPlanilha(m.descansoMin)}{m.alertaDescanso ? ' · < 11h' : ''}</td>
-                      <td>{formatHorasPlanilha(m.horasAMaisMin)}</td>
-                      <td>{formatHorasPlanilha(m.bhLiberadoMin)}</td>
-                      <td>{formatHorasPlanilha(m.he100Min)}</td>
+                      {verBh && <td>{formatHorasPlanilha(m.horasAMaisMin)}</td>}
+                      {verBh && <td>{formatHorasPlanilha(m.bhLiberadoMin)}</td>}
+                      {verBh && <td>{formatHorasPlanilha(m.he100Min)}</td>}
                     </tr>
                   )
                 })}
-                <tr className="vaga-reservada"><td>Reservado Técnico</td><td colSpan={12} className="muted">Slot de vaga · {campusDia}</td></tr>
-                <tr className="vaga-reservada"><td>Reservado Produtor(a)</td><td colSpan={12} className="muted">Slot de vaga · {campusDia}</td></tr>
+                <tr className="vaga-reservada"><td>Reservado Técnico</td><td colSpan={verBh ? 12 : 9} className="muted">Slot de vaga · {campusDia}</td></tr>
+                <tr className="vaga-reservada"><td>Reservado Produtor(a)</td><td colSpan={verBh ? 12 : 9} className="muted">Slot de vaga · {campusDia}</td></tr>
               </tbody>
             </table>
           </div>
@@ -211,13 +219,19 @@ export function EscalaPage() {
           <div className="suggest" key={e.id}>
             <strong>{formatDateBR(e.data)} · {e.horaInicio} · {e.nomeEvento}</strong>
             <div className="motivo">{e.localNome} · {pai.equipeExecucaoIds.length ? `${pai.equipeExecucaoIds.length} escalado(s)` : 'Sem responsável no dia'}</div>
-            {gestor && pai.equipeExecucaoIds.length === 0 && (
-              <button className="btn secondary" type="button" style={{ marginTop: 8 }} onClick={() => {
-                const sug = sugerirEquipeExecucao({ evento: pai, pessoas: state.pessoas, eventos: state.solicitacoes, escala: state.escala }).find((s) => s.disponivel)
-                if (!sug) return
-                atualizarSolicitacao(pai.id, { equipeExecucaoIds: [sug.pessoa.id] })
-              }}>Atribuir sugestão em 1 clique</button>
-            )}
+            {gestor && pai.equipeExecucaoIds.length === 0 && (() => {
+              const sug = sugerirEquipeExecucao({ evento: pai, pessoas: state.pessoas, eventos: state.solicitacoes, escala: state.escala }).find((s) => s.disponivel)
+              if (!sug) return null
+              const campusSug = sug.pessoa.campus === 'Ambos' ? 'SL/POA' : sug.pessoa.campus
+              return (
+                <div className="row" style={{ marginTop: 8 }}>
+                  <span data-testid="sugestao-nome">Sugestão: {sug.pessoa.apelido} ({campusSug} · livre)</span>
+                  <button className="btn secondary" type="button" data-testid={`adicionar-${sug.pessoa.apelido}`} onClick={() => {
+                    atualizarSolicitacao(pai.id, { equipeExecucaoIds: [sug.pessoa.id] })
+                  }}>+ Adicionar {sug.pessoa.apelido}</button>
+                </div>
+              )
+            })()}
           </div>
           )
         })}
@@ -230,10 +244,21 @@ export function EscalaPage() {
             <option key={s.id} value={s.id}>{formatDateBR(s.data)} · {s.nomeEvento}</option>
           ))}
         </select>
-        {evento && <SugestaoBox evento={evento} sugestoes={sugestoesVisiveis} gestor={gestor} sessaoNome={sessao.nome} sessaoId={sessao.id} />}
+        {evento && <SugestaoBox evento={evento} sugestoes={sugestoesVisiveis} gestor={gestor} verBh={verBh} sessaoNome={sessao.nome} sessaoId={sessao.id} />}
       </div>
 
-      {celula && <EscalaDiaModal pessoa={celula.pessoa} data={celula.data} gestor={gestor} onClose={() => setCelula(null)} />}
+      {celula && <EscalaDiaModal pessoa={celula.pessoa} data={celula.data} gestor={gestor} verBh={verBh} onClose={() => setCelula(null)} />}
+      {semanaPessoa && (
+        <PreencherSemanaModal
+          pessoa={semanaPessoa}
+          dias={dias}
+          onClose={() => setSemanaPessoa(null)}
+          onAplicar={(folgas) => {
+            for (const dia of preencherSemanaColaborador(semanaPessoa, dias, folgas)) upsertEscala(dia)
+            setSemanaPessoa(null)
+          }}
+        />
+      )}
       {editando && (
         <>
           <div className="drawer-backdrop" onClick={() => setEditando(null)} />
@@ -246,19 +271,55 @@ export function EscalaPage() {
   )
 }
 
-function rotuloStatus(status: string) {
+function PreencherSemanaModal({
+  pessoa, dias, onClose, onAplicar,
+}: {
+  pessoa: Pessoa
+  dias: string[]
+  onClose: () => void
+  onAplicar: (folgas: string[]) => void
+}) {
+  const [folgas, setFolgas] = useState<string[]>(() => folgasPadraoSemana(pessoa, dias))
+  return (
+    <>
+      <div className="drawer-backdrop" onClick={onClose} />
+      <div className="modal stack" data-testid="modal-preencher-semana">
+        <h2>Preencher semana · {pessoa.apelido}</h2>
+        <p className="muted">Aplica o turno padrão de segunda a domingo, com 2 folgas no esquema 5x2.</p>
+        <div className="row">
+          {dias.map((data) => (
+            <label key={data}>
+              <input
+                type="checkbox"
+                checked={folgas.includes(data)}
+                onChange={(e) => setFolgas((atual) => e.target.checked ? [...atual, data] : atual.filter((d) => d !== data))}
+              /> {data.slice(8)}
+            </label>
+          ))}
+        </div>
+        <div className="row">
+          <button className="btn" type="button" onClick={() => onAplicar(folgas)}>Aplicar semana</button>
+          <button className="btn secondary" type="button" onClick={onClose}>Cancelar</button>
+        </div>
+      </div>
+    </>
+  )
+}
+
+function rotuloStatus(status: string, verBh: boolean) {
   if (status === 'trabalho') return 'Trabalho'
   if (status === 'folga') return 'Folga'
-  if (status === 'compensacao') return 'Banco'
+  if (status === 'compensacao') return verBh ? 'Banco' : 'Compensação'
   return 'Ausência'
 }
 
 function SugestaoBox({
-  evento, sugestoes, gestor, sessaoNome, sessaoId,
+  evento, sugestoes, gestor, verBh, sessaoNome, sessaoId,
 }: {
   evento: Solicitacao
   sugestoes: ReturnType<typeof sugerirEquipeExecucao>
   gestor: boolean
+  verBh: boolean
   sessaoNome: string
   sessaoId: string
 }) {
@@ -269,19 +330,22 @@ function SugestaoBox({
       {sugestoes.slice(0, 8).map((s) => (
         <div className="suggest" key={s.pessoa.id} data-testid={`sugestao-${s.pessoa.apelido}`}>
           <strong>{s.pessoa.apelido} · {s.disponivel ? 'disponível' : 'indisponível'} · nota {s.pontuacao}</strong>
-          {s.motivos.map((m) => <div className="motivo" key={m}>{m}</div>)}
+          {s.motivos.filter((m) => verBh || !m.toLowerCase().includes('banco')).map((m) => <div className="motivo" key={m}>{m}</div>)}
           {gestor && (
-            <button className="btn secondary" type="button" style={{ marginTop: 8 }} onClick={() => {
-              const ids = Array.from(new Set([...evento.equipeExecucaoIds, s.pessoa.id]))
-              atualizarSolicitacao(evento.id, { equipeExecucaoIds: ids }, {
-                id: crypto.randomUUID(),
-                quando: new Date().toISOString(),
-                quemId: sessaoId,
-                quemNome: sessaoNome,
-                acao: 'Escala',
-                detalhe: `${s.pessoa.apelido} confirmado para tocar o evento`,
-              })
-            }}>Confirmar alocação</button>
+            <div className="row" style={{ marginTop: 8 }}>
+              <span>Sugestão: {s.pessoa.apelido} ({s.pessoa.campus === 'Ambos' ? 'SL/POA' : s.pessoa.campus} · {s.disponivel ? 'livre' : 'ocupado'})</span>
+              <button className="btn secondary" type="button" onClick={() => {
+                const ids = Array.from(new Set([...evento.equipeExecucaoIds, s.pessoa.id]))
+                atualizarSolicitacao(evento.id, { equipeExecucaoIds: ids }, {
+                  id: crypto.randomUUID(),
+                  quando: new Date().toISOString(),
+                  quemId: sessaoId,
+                  quemNome: sessaoNome,
+                  acao: 'Escala',
+                  detalhe: `${s.pessoa.apelido} confirmado para tocar o evento`,
+                })
+              }}>+ Adicionar {s.pessoa.apelido}</button>
+            </div>
           )}
         </div>
       ))}

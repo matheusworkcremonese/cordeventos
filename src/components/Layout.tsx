@@ -15,6 +15,9 @@ const TITLES: Record<string, string> = {
   '/fila': 'Fila / Fluxo',
   '/agenda': 'Agenda',
   '/escala': 'Escala',
+  '/locais': 'Locais / Técnica',
+  '/formaturas': 'Formaturas',
+  '/grandes-eventos': 'Grandes Eventos',
   '/relatorios': 'Relatórios',
   '/cadastros': 'Cadastros',
 }
@@ -35,7 +38,7 @@ export function Layout() {
   const location = useLocation()
   const navigate = useNavigate()
   const nav = navDaPessoa(sessao.papel === 'solicitante' ? state.pessoas.find((p) => p.id === 'eq-adriano') ?? sessao : sessao)
-  const title = TITLES[location.pathname] ?? 'CordEventos'
+  const title = TITLES[location.pathname] ?? (location.pathname.startsWith('/locais/') ? 'Locais / Técnica' : 'CordEventos')
   const pessoaTela = sessao.papel === 'solicitante' ? (state.pessoas.find((p) => p.id === 'eq-adriano') ?? sessao) : sessao
   const liberado = podeAcessarRota(pessoaTela, location.pathname)
 

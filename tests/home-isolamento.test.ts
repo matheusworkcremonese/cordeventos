@@ -35,7 +35,7 @@ describe('layout padrão da Home por cargo', () => {
     const catia = state.pessoas.find((p) => p.id === 'eq-catia')!
 
     expect(widgetsPadrao(tecnico)).toEqual(['minha_escala', 'proximos_eventos_operacao', 'alertas_operacionais'])
-    expect(widgetsPadrao(produtor)).toEqual(['meus_eventos_produtor', 'pendencias_informativos', 'minha_escala', 'alertas_operacionais'])
+    expect(widgetsPadrao(produtor)).toEqual(['fila_fluxo_produtor', 'meus_eventos_produtor', 'pendencias_informativos', 'minha_escala', 'alertas_operacionais'])
     expect(widgetsPadrao(adriano)).toEqual(['fila_aguardando_produtor', 'escala_proxima_semana', 'alertas_operacionais', 'lembretes_gestao'])
     expect(widgetsPadrao(pamella)).toEqual(widgetsPadrao(adriano))
     expect(widgetsPadrao(claiton)).toEqual(widgetsPadrao(adriano))

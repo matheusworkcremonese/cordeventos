@@ -1,4 +1,5 @@
-import { equipeCatalogo, localPorNome } from './catalogs'
+import { equipeCatalogo, localPorNome, locais } from './catalogs'
+import { fichaLocalPadrao, locaisParaEquipe } from './locaisInfo'
 import { completarAcesso } from '../lib/acesso'
 import { addDays, startOfWeekMonday } from '../lib/dates'
 import { MODELOS_PADRAO } from '../lib/informativos'
@@ -85,6 +86,7 @@ export function criarEstadoDemo(): AppState {
       localNome: 'Teatro Unisinos', publicoEstimado: 350, horaInicio: '19:30', horaFim: '22:00',
       centroCusto: 'CC-DGRAD-204', aprovadorCustoNome: 'Paulo Mendes', aprovadorCustoSetor: 'DGRAD',
       aprovadorCustoEmail: 'paulo.mendes@unisinos.br', unidade: 'DGRAD',
+      grandeEvento: true, nivelAtencao: 'alta',
     }),
     base({
       id: 'sol-05', protocolo: 'CE-2027-0005', status: 'produtor_definido', tipo: 'Cedência',
@@ -95,6 +97,7 @@ export function criarEstadoDemo(): AppState {
       aprovadorCustoEmail: 'locacao@unisinos.br',
       produtorResponsavelId: pessoaId('Produtora POA 1'), tecnicoResponsavelId: pessoaId('Arthur'),
       nivelAcompanhamento: 'Técnico e Produtora',
+      grandeEvento: true, nivelAtencao: 'alta',
     }),
     base({
       id: 'sol-06', protocolo: 'CE-2027-0006', status: 'confirmado', tipo: 'Acadêmico',
@@ -257,6 +260,42 @@ export function criarEstadoDemo(): AppState {
     dataFechamentoBanco: '2027-04-30',
     diasBloqueadosBanco: ['2027-04-28', '2027-04-29', '2027-04-30'],
     portaEntrada: 'equipe',
+    fichasLocal: locaisParaEquipe(locais).filter((l) => l.capacidade >= 40).slice(0, 24).map((l) => fichaLocalPadrao(l)),
+    formaturas: [
+      {
+        solicitacaoId: 'sol-11',
+        musicas: { entrada: 'Hino institucional', juramento: 'Tema da turma', colacao: 'Marcha acadêmica', saida: 'Tema livre', responsavelEdicao: 'Arthur' },
+        cerimonial: { roteiro: 'Abertura, juramento, colação, homenagens e encerramento.', mestreCerimonias: 'Rafaela', mesaAutoridades: 'Reitoria, Direção da Escola, paraninfo' },
+        entrada: { ordemChamada: 'Ordem alfabética por curso', protocolo: 'Formandos entram após a mesa' },
+        homenagem: { homenageados: 'Paraninfo e patrono', placas: '2 placas', falas: 'Paraninfo e orador' },
+        formandos: [
+          { id: 'f1', nome: 'Ana Clara Mendes', status: 'Pendente' },
+          { id: 'f2', nome: 'Bruno Henrique Alves', status: 'Presente' },
+          { id: 'f3', nome: 'Camila Rocha', status: 'Cancelado' },
+          { id: 'f4', nome: 'Diego Martins', status: 'Pendente' },
+        ],
+      },
+    ],
+    grandesEventos: [
+      {
+        solicitacaoId: 'sol-04',
+        orcamentos: [
+          { id: 'o1', item: 'Som e luz', fornecedor: 'Áudio POA', valor: 4200, status: 'Em cotação' },
+          { id: 'o2', item: 'Som e luz', fornecedor: 'Luz Campus', valor: 3900, status: 'Em cotação' },
+          { id: 'o3', item: 'Som e luz', fornecedor: 'Palco Sul', valor: 4500, status: 'Em cotação' },
+        ],
+        rms: [{ id: 'r1', numeroRm: 'RM-2027-014', fornecedor: 'Áudio POA', status: 'Aguardando aprovação' }],
+        emails: [{ id: 'e1', quando: '2027-03-01', de: 'Caroline', para: 'Suprimentos', assunto: 'Cotação Aula Magna', status: 'Enviado', aprovador: 'Adriano' }],
+      },
+      {
+        solicitacaoId: 'sol-05',
+        orcamentos: [
+          { id: 'o4', item: 'Locação complementar', fornecedor: 'Cena Aberta', valor: 1800, status: 'Aprovado' },
+        ],
+        rms: [{ id: 'r2', numeroRm: 'RM-2027-021', fornecedor: 'Cena Aberta', status: 'Faturado' }],
+        emails: [{ id: 'e2', quando: '2027-02-20', de: 'Jonas', para: 'Locação', assunto: 'Aprovação do espetáculo', status: 'Respondido', aprovador: 'Catia' }],
+      },
+    ],
   }
 }
 

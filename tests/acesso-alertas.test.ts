@@ -22,7 +22,7 @@ describe('controle de acesso por guia', () => {
   it('coordenador acessa as guias internas, inclusive Cadastros', () => {
     const state = criarEstadoDemo()
     const coord = state.pessoas.find((p) => p.papel === 'coordenador')!
-    expect(guiasDaPessoa(coord)).toEqual(['solicitar', 'fila', 'agenda', 'escala', 'relatorios', 'cadastros'])
+    expect(guiasDaPessoa(coord)).toEqual(['solicitar', 'fila', 'agenda', 'escala', 'locais', 'formaturas', 'grandes', 'relatorios', 'cadastros'])
     expect(podeAcessarRota(coord, '/cadastros')).toBe(true)
     expect(coord.gerenciaAcessos).toBe(true)
   })

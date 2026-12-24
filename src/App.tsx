@@ -8,6 +8,9 @@ import { CadastrosPage } from './pages/CadastrosPage'
 import { EscalaPage } from './pages/EscalaPage'
 import { ExternoPage } from './pages/ExternoPage'
 import { FilaPage } from './pages/FilaPage'
+import { FormaturasPage } from './pages/FormaturasPage'
+import { GrandesEventosPage } from './pages/GrandesEventosPage'
+import { LocaisTecnicaPage } from './pages/LocaisTecnicaPage'
 import { MeusPedidosPage } from './pages/MeusPedidosPage'
 import { InicioPage } from './pages/InicioPage'
 import { RelatoriosPage } from './pages/RelatoriosPage'
@@ -27,6 +30,10 @@ export default function App() {
         <Route path="/fila" element={<FilaPage />} />
         <Route path="/agenda" element={<AgendaPage />} />
         <Route path="/escala" element={<EscalaPage />} />
+        <Route path="/locais" element={<LocaisTecnicaPage />} />
+        <Route path="/locais/:localId" element={<LocaisTecnicaPage />} />
+        <Route path="/formaturas" element={<FormaturasPage />} />
+        <Route path="/grandes-eventos" element={<GrandesEventosPage />} />
         <Route path="/relatorios" element={<RelatoriosPage />} />
         <Route path="/cadastros" element={<CadastrosPage />} />
         <Route path="*" element={<Navigate to="/inicio" replace />} />

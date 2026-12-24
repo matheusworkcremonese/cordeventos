@@ -22,6 +22,7 @@ export function AlertasResumo({
   pessoas,
   escala,
   onAbrir,
+  recolhidoPorPadrao = false,
 }: {
   eventos: Solicitacao[]
   bufferMontagemMin: number
@@ -29,8 +30,10 @@ export function AlertasResumo({
   pessoas?: Pessoa[]
   escala?: EscalaDia[]
   onAbrir: (evento: Solicitacao) => void
+  recolhidoPorPadrao?: boolean
 }) {
   const [filtro, setFiltro] = useState<TipoAlerta | ''>('')
+  const [expandido, setExpandido] = useState(!recolhidoPorPadrao)
   const alertas = useMemo(
     () => alertasDaLista(eventos, bufferMontagemMin, bufferDesmontagemMin, { pessoas, escala }),
     [eventos, bufferMontagemMin, bufferDesmontagemMin, pessoas, escala],
@@ -41,12 +44,13 @@ export function AlertasResumo({
     .sort((a, b) => ordem[a.tipo] - ordem[b.tipo])
   if (!alertas.length) return null
 
+  const limite = expandido ? 8 : 3
   return (
-    <div className="card stack" data-testid="alertas-resumo">
+    <div className={`card stack alertas-resumo ${expandido ? '' : 'recolhido'}`} data-testid="alertas-resumo">
       <div className="row" style={{ justifyContent: 'space-between' }}>
         <strong>Alertas · {alertas.length}</strong>
         <div className="row">
-          {TIPOS.map((t) => (
+          {expandido && TIPOS.map((t) => (
             <button
               key={t.id || 'todos'}
               className={`btn ${filtro === t.id ? '' : 'secondary'}`}
@@ -56,10 +60,15 @@ export function AlertasResumo({
               {t.label}
             </button>
           ))}
+          {recolhidoPorPadrao && (
+            <button className="btn secondary" type="button" data-testid="expandir-alertas" onClick={() => setExpandido((v) => !v)}>
+              {expandido ? 'Recolher alertas' : 'Expandir / Maximizar alertas'}
+            </button>
+          )}
         </div>
       </div>
-      <div className="stack">
-        {visiveis.slice(0, 8).map((a) => {
+      <div className="stack alertas-lista">
+        {visiveis.slice(0, limite).map((a) => {
           const evento = eventos.find((e) => e.id === a.eventoId)
           return (
             <button key={a.id} className="suggest cell-btn" type="button" onClick={() => evento && onAbrir(evento)}>

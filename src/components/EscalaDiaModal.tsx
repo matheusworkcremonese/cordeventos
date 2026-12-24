@@ -17,6 +17,8 @@ import {
   vincularEventoDia,
 } from '../lib/jornada'
 import { cargasContinuasDoProdutor } from '../lib/scheduleSuggestion'
+import { horariosAposEntrada } from '../lib/escalaHorario'
+import { AVISO_BH_TOTVS, rotuloCodigoEscala } from '../lib/visibilidade'
 import { atualizarSolicitacao, upsertEscala } from '../services/store'
 import { useAppState } from '../hooks/useStore'
 import { CODIGO_ESCALA_LABEL, type CodigoEscala, type Pessoa, type TurnoEscala } from '../types'
@@ -24,11 +26,12 @@ import { CODIGO_ESCALA_LABEL, type CodigoEscala, type Pessoa, type TurnoEscala }
 const CODIGOS = Object.entries(CODIGO_ESCALA_LABEL) as [CodigoEscala, string][]
 
 export function EscalaDiaModal({
-  pessoa, data, gestor, onClose,
+  pessoa, data, gestor, verBh = false, onClose,
 }: {
   pessoa: Pessoa
   data: string
   gestor: boolean
+  verBh?: boolean
   onClose: () => void
 }) {
   const state = useAppState()
@@ -147,7 +150,7 @@ export function EscalaDiaModal({
         <div className="field">
           <label>Código</label>
           <select value={codigo} disabled={!gestor} onChange={(e) => { const v = e.target.value as CodigoEscala; setCodigo(v); persistir({ codigo: v }) }}>
-            {CODIGOS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+            {CODIGOS.map(([id, label]) => <option key={id} value={id}>{rotuloCodigoEscala(id, verBh, label)}</option>)}
           </select>
         </div>
 
@@ -163,7 +166,26 @@ export function EscalaDiaModal({
               </div>
               <div className="field">
                 <label>Entrada 1</label>
-                <input className={abrirLocal ? 'entrada-abrir' : horarioDiferenciado ? 'horario-diff' : ''} type="time" value={entrada1} disabled={!gestor} onChange={(e) => { setEntrada1(e.target.value); persistir({ entrada1: e.target.value }) }} />
+                <input className={abrirLocal ? 'entrada-abrir abrir-local' : horarioDiferenciado ? 'horario-diff' : ''} type="time" value={entrada1} disabled={!gestor} onChange={(e) => {
+                  const valor = e.target.value
+                  const calc = horariosAposEntrada(atual, data, valor)
+                  setEntrada1(calc.entrada1)
+                  setSaida1(calc.saida1)
+                  setEntrada2(calc.entrada2)
+                  setSaida2(calc.saida2)
+                  setIntervaloManual(false)
+                  setIntervaloMin(calc.intervaloMin)
+                  setHorarioDiferenciado(calc.horarioDiferenciado)
+                  persistir({
+                    entrada1: calc.entrada1,
+                    saida1: calc.saida1,
+                    entrada2: calc.entrada2,
+                    saida2: calc.saida2,
+                    intervaloManual: false,
+                    intervaloMin: calc.intervaloMin,
+                    horarioDiferenciado: calc.horarioDiferenciado,
+                  })
+                }} />
               </div>
               <div className="field">
                 <label>Saída 1</label>
@@ -201,20 +223,24 @@ export function EscalaDiaModal({
               <label><input type="checkbox" checked={horarioDiferenciado} disabled={!gestor} onChange={(e) => { setHorarioDiferenciado(e.target.checked); persistir({ horarioDiferenciado: e.target.checked }) }} /> Horário diferenciado entrada/saída</label>
               <label><input type="checkbox" checked={freelancer} disabled={!gestor} onChange={(e) => { setFreelancer(e.target.checked); persistir({ freelancer: e.target.checked }) }} /> Freelancer</label>
             </div>
-            <div className="field">
-              <label>BH Liberado (min)</label>
-              <input type="number" value={bhLiberadoMin} disabled={!gestor} onChange={(e) => { setBhLiberadoMin(Number(e.target.value)); persistir({ bhLiberadoMin: Number(e.target.value) }) }} />
-              {atual.bhLiberadoSabado && <button className="btn secondary" type="button" disabled={!gestor} onClick={() => { setBhLiberadoMin(60); persistir({ bhLiberadoMin: 60 }) }}>Atalho sábado 01:00</button>}
-            </div>
+            {verBh && (
+              <div className="field">
+                <label>BH Liberado (min)</label>
+                <input type="number" value={bhLiberadoMin} disabled={!gestor} onChange={(e) => { setBhLiberadoMin(Number(e.target.value)); persistir({ bhLiberadoMin: Number(e.target.value) }) }} />
+                <span className="badge" data-testid="aviso-bh-totvs">{AVISO_BH_TOTVS}</span>
+                {atual.bhLiberadoSabado && <button className="btn secondary" type="button" disabled={!gestor} onClick={() => { setBhLiberadoMin(60); persistir({ bhLiberadoMin: 60 }) }}>Atalho sábado 01:00</button>}
+              </div>
+            )}
           </>
         )}
 
         <div className="kpi-grid">
           <div className="kpi"><span className="muted">Hs diárias</span><strong>{formatHorasPlanilha(metricas.hsDiariasMin)}</strong></div>
-          <div className="kpi"><span className="muted">Horas a mais</span><strong>{formatHorasPlanilha(metricas.horasAMaisMin)}</strong></div>
-          <div className="kpi"><span className="muted">HE 100%</span><strong>{formatHorasPlanilha(metricas.he100Min)}</strong></div>
+          {verBh && <div className="kpi"><span className="muted">Horas a mais</span><strong>{formatHorasPlanilha(metricas.horasAMaisMin)}</strong></div>}
+          {verBh && <div className="kpi"><span className="muted">HE 100%</span><strong>{formatHorasPlanilha(metricas.he100Min)}</strong></div>}
           <div className="kpi"><span className="muted">Total Descanso</span><strong className={metricas.alertaDescanso ? 'entrada-abrir' : ''}>{metricas.descansoMin == null ? '—' : formatHorasPlanilha(metricas.descansoMin)}</strong></div>
-          <div className="kpi"><span className="muted">Impacto no banco</span><strong data-testid="impacto-banco">{formatMinutos(saldo.saldoMin)}</strong></div>
+          {verBh && <div className="kpi"><span className="muted">Impacto no banco</span><strong data-testid="impacto-banco">{formatMinutos(saldo.saldoMin)}</strong></div>}
+          {verBh && <span className="badge">{AVISO_BH_TOTVS}</span>}
           <div className="kpi"><span className="muted">Presença</span><strong>{formatDuracao(saldo.presencaMin)}</strong></div>
         </div>
         {metricas.alertaDescanso && <div className="badge red">Interjornada menor que 11h</div>}

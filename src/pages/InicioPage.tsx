@@ -28,6 +28,9 @@ import {
 } from '../lib/homeLayout'
 import { STATUS_LABEL, type Solicitacao } from '../types'
 import { useAppState, useSessao } from '../hooks/useStore'
+import { NovoEventoModal } from '../components/NovoEventoModal'
+import { podeCriarEventoDireto, podeVerBh, AVISO_BH_TOTVS } from '../lib/visibilidade'
+import { alertasDoEvento } from '../services/alerts'
 
 export function InicioPage() {
   const state = useAppState()
@@ -37,6 +40,7 @@ export function InicioPage() {
   const [aberto, setAberto] = useState<Solicitacao | null>(null)
   const [lembretes, setLembretes] = useState<LembreteGestao[]>(() => carregarLembretes(sessao.id))
   const [novoLembrete, setNovoLembrete] = useState('')
+  const [novoEvento, setNovoEvento] = useState(false)
   const visiveis = widgetsVisiveis(layout)
 
   useEffect(() => {
@@ -64,9 +68,12 @@ export function InicioPage() {
     <div className="stack" data-testid="inicio-equipe">
       <div className="home-topo">
         <p className="muted">Olá, {sessao.apelido}. Estes são os recortes do seu dia.</p>
-        <button className="btn secondary" type="button" data-testid="personalizar-inicio" onClick={() => setPersonalizar(true)}>
-          Personalizar Início
-        </button>
+        <div className="row">
+          {podeCriarEventoDireto(sessao) && <button className="btn" type="button" data-testid="novo-evento" onClick={() => setNovoEvento(true)}>+ Novo Evento</button>}
+          <button className="btn secondary" type="button" data-testid="personalizar-inicio" onClick={() => setPersonalizar(true)}>
+            Personalizar Início
+          </button>
+        </div>
       </div>
 
       <div className="home-grid">
@@ -75,7 +82,8 @@ export function InicioPage() {
             <h2>{WIDGET_HOME_LABEL[widget]}</h2>
             {widget === 'minha_escala' && (
               <>
-                <p className="muted">{escala.cincoxdois.label} · banco da semana {escala.bancoSemana} · acumulado {escala.bancoAcumulado}</p>
+                <p className="muted">{escala.cincoxdois.label}{podeVerBh(sessao) ? ` · banco da semana ${escala.bancoSemana} · acumulado ${escala.bancoAcumulado}` : ''}</p>
+                {podeVerBh(sessao) && <span className="badge" data-testid="aviso-bh-totvs">{AVISO_BH_TOTVS}</span>}
                 <ul className="home-list">
                   {escala.dias.map((dia) => (
                     <li key={dia.data}>
@@ -160,6 +168,17 @@ export function InicioPage() {
                 </div>
               </div>
             )}
+            {widget === 'fila_fluxo_produtor' && (
+              <ListaEventos
+                itens={eventosProdutor(sessao, state.solicitacoes)}
+                vazio="Nenhum evento direcionado a você."
+                extra={(evento) => {
+                  const alertas = alertasDoEvento(evento, state.solicitacoes, state.bufferMontagemMin, state.bufferDesmontagemMin, { pessoas: state.pessoas, escala: state.escala })
+                  return `${STATUS_LABEL[evento.status]}${alertas.length ? ` · ${alertas.length} alerta(s)` : ''}`
+                }}
+                onAbrir={setAberto}
+              />
+            )}
             {widget === 'resumo_indicadores' && (
               <div className="kpi-grid">
                 <div className="kpi"><span className="muted">Eventos do mês</span><strong>{indicadores.mes}</strong></div>
@@ -205,6 +224,7 @@ export function InicioPage() {
       )}
 
       {aberto && <DetailDrawer item={aberto} onClose={() => setAberto(null)} />}
+      {novoEvento && <NovoEventoModal onClose={() => setNovoEvento(false)} />}
     </div>
   )
 }

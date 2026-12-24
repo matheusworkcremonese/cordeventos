@@ -551,7 +551,7 @@ ALTER TABLE perfis ADD COLUMN IF NOT EXISTS acesso_antes_ferias jsonb;
 ALTER TABLE perfis ADD COLUMN IF NOT EXISTS home_layout jsonb;
 ALTER TABLE solicitacoes ADD COLUMN IF NOT EXISTS origem text NOT NULL DEFAULT 'interno';
 ALTER TABLE solicitacoes DROP CONSTRAINT IF EXISTS solicitacoes_origem_chk;
-ALTER TABLE solicitacoes ADD CONSTRAINT solicitacoes_origem_chk CHECK (origem IN ('interno', 'externo'));
+ALTER TABLE solicitacoes ADD CONSTRAINT solicitacoes_origem_chk CHECK (origem IN ('interno', 'externo', 'direto'));
 CREATE INDEX IF NOT EXISTS idx_perfis_delegado_para ON perfis (delegado_para_id);
 CREATE INDEX IF NOT EXISTS idx_solicitacoes_origem ON solicitacoes (origem);
 
@@ -604,3 +604,184 @@ CREATE POLICY sol_select ON solicitacoes FOR SELECT TO authenticated
     OR (public.papel_atual() = 'tecnico' AND status IN ('confirmado', 'produtor_definido', 'concluido', 'adiado', 'transferido'))
     OR solicitante_id = public.perfil_id_atual()
   );
+
+-- Refinamentos pós-teste: BH, locais técnicos, formaturas e grandes eventos.
+-- Não aplicar automaticamente em produção; este arquivo é o esquema de referência.
+
+ALTER TABLE perfis ADD COLUMN IF NOT EXISTS pode_ver_bh boolean NOT NULL DEFAULT false;
+ALTER TABLE perfis ADD COLUMN IF NOT EXISTS organiza_escala boolean NOT NULL DEFAULT false;
+ALTER TABLE perfis ADD COLUMN IF NOT EXISTS designado_formaturas boolean NOT NULL DEFAULT false;
+ALTER TABLE perfis ADD COLUMN IF NOT EXISTS designado_grandes_eventos boolean NOT NULL DEFAULT false;
+
+ALTER TABLE locais ADD COLUMN IF NOT EXISTS descricao text;
+ALTER TABLE locais ADD COLUMN IF NOT EXISTS foto_url text;
+ALTER TABLE locais ADD COLUMN IF NOT EXISTS recursos text;
+
+ALTER TABLE solicitacoes ADD COLUMN IF NOT EXISTS grande_evento boolean NOT NULL DEFAULT false;
+
+CREATE TABLE IF NOT EXISTS fichas_local (
+  local_id text PRIMARY KEY REFERENCES locais(id) ON DELETE CASCADE,
+  foto_url text,
+  descricao text,
+  rider text NOT NULL DEFAULT '',
+  estoque jsonb NOT NULL DEFAULT '[]'::jsonb,
+  manutencao jsonb NOT NULL DEFAULT '[]'::jsonb,
+  mobiliario jsonb NOT NULL DEFAULT '[]'::jsonb,
+  relatorios jsonb NOT NULL DEFAULT '[]'::jsonb,
+  atualizado_em timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS formatura_controles (
+  solicitacao_id text PRIMARY KEY,
+  musicas jsonb NOT NULL DEFAULT '{}'::jsonb,
+  cerimonial jsonb NOT NULL DEFAULT '{}'::jsonb,
+  entrada jsonb NOT NULL DEFAULT '{}'::jsonb,
+  homenagem jsonb NOT NULL DEFAULT '{}'::jsonb,
+  atualizado_em timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS formatura_formandos (
+  id text PRIMARY KEY,
+  solicitacao_id text NOT NULL REFERENCES formatura_controles(solicitacao_id) ON DELETE CASCADE,
+  nome text NOT NULL,
+  status text NOT NULL DEFAULT 'Pendente' CHECK (status IN ('Presente', 'Cancelado', 'Pendente'))
+);
+CREATE INDEX IF NOT EXISTS idx_formatura_formandos_sol ON formatura_formandos (solicitacao_id);
+
+CREATE TABLE IF NOT EXISTS grande_evento_orcamentos (
+  id text PRIMARY KEY,
+  solicitacao_id text NOT NULL,
+  item text NOT NULL,
+  fornecedor text NOT NULL DEFAULT '',
+  valor numeric(12,2) NOT NULL DEFAULT 0,
+  status text NOT NULL DEFAULT 'Em cotação'
+);
+CREATE INDEX IF NOT EXISTS idx_grande_orcamentos_sol ON grande_evento_orcamentos (solicitacao_id);
+
+CREATE TABLE IF NOT EXISTS grande_evento_rms (
+  id text PRIMARY KEY,
+  solicitacao_id text NOT NULL,
+  numero_rm text NOT NULL,
+  fornecedor text NOT NULL DEFAULT '',
+  status text NOT NULL DEFAULT 'Aberta'
+);
+CREATE INDEX IF NOT EXISTS idx_grande_rms_sol ON grande_evento_rms (solicitacao_id);
+
+CREATE TABLE IF NOT EXISTS grande_evento_emails (
+  id text PRIMARY KEY,
+  solicitacao_id text NOT NULL,
+  quando date NOT NULL,
+  remetente text NOT NULL DEFAULT '',
+  destinatario text NOT NULL DEFAULT '',
+  assunto text NOT NULL,
+  status text NOT NULL DEFAULT 'Pendente',
+  aprovador text NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_grande_emails_sol ON grande_evento_emails (solicitacao_id, quando);
+
+ALTER TABLE fichas_local ENABLE ROW LEVEL SECURITY;
+ALTER TABLE formatura_controles ENABLE ROW LEVEL SECURITY;
+ALTER TABLE formatura_formandos ENABLE ROW LEVEL SECURITY;
+ALTER TABLE grande_evento_orcamentos ENABLE ROW LEVEL SECURITY;
+ALTER TABLE grande_evento_rms ENABLE ROW LEVEL SECURITY;
+ALTER TABLE grande_evento_emails ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS fichas_local_select ON fichas_local;
+CREATE POLICY fichas_local_select ON fichas_local FOR SELECT TO authenticated
+  USING (public.papel_atual() IN ('coordenador', 'produtor', 'tecnico', 'responsavel_escala'));
+DROP POLICY IF EXISTS fichas_local_write ON fichas_local;
+CREATE POLICY fichas_local_write ON fichas_local FOR ALL TO authenticated
+  USING (public.papel_atual() IN ('coordenador', 'tecnico', 'responsavel_escala', 'produtor'))
+  WITH CHECK (public.papel_atual() IN ('coordenador', 'tecnico', 'responsavel_escala', 'produtor'));
+
+DROP POLICY IF EXISTS formatura_select ON formatura_controles;
+CREATE POLICY formatura_select ON formatura_controles FOR SELECT TO authenticated
+  USING (
+    public.papel_atual() = 'coordenador'
+    OR EXISTS (SELECT 1 FROM perfis p WHERE p.id = public.perfil_id_atual() AND p.designado_formaturas = true)
+  );
+DROP POLICY IF EXISTS formatura_write ON formatura_controles;
+CREATE POLICY formatura_write ON formatura_controles FOR ALL TO authenticated
+  USING (
+    public.papel_atual() = 'coordenador'
+    OR EXISTS (SELECT 1 FROM perfis p WHERE p.id = public.perfil_id_atual() AND p.designado_formaturas = true)
+  )
+  WITH CHECK (
+    public.papel_atual() = 'coordenador'
+    OR EXISTS (SELECT 1 FROM perfis p WHERE p.id = public.perfil_id_atual() AND p.designado_formaturas = true)
+  );
+
+DROP POLICY IF EXISTS formandos_select ON formatura_formandos;
+CREATE POLICY formandos_select ON formatura_formandos FOR SELECT TO authenticated
+  USING (
+    public.papel_atual() = 'coordenador'
+    OR EXISTS (SELECT 1 FROM perfis p WHERE p.id = public.perfil_id_atual() AND p.designado_formaturas = true)
+  );
+DROP POLICY IF EXISTS formandos_write ON formatura_formandos;
+CREATE POLICY formandos_write ON formatura_formandos FOR ALL TO authenticated
+  USING (
+    public.papel_atual() = 'coordenador'
+    OR EXISTS (SELECT 1 FROM perfis p WHERE p.id = public.perfil_id_atual() AND p.designado_formaturas = true)
+  )
+  WITH CHECK (
+    public.papel_atual() = 'coordenador'
+    OR EXISTS (SELECT 1 FROM perfis p WHERE p.id = public.perfil_id_atual() AND p.designado_formaturas = true)
+  );
+
+DROP POLICY IF EXISTS grandes_orc_select ON grande_evento_orcamentos;
+CREATE POLICY grandes_orc_select ON grande_evento_orcamentos FOR SELECT TO authenticated
+  USING (
+    public.papel_atual() = 'coordenador'
+    OR EXISTS (SELECT 1 FROM perfis p WHERE p.id = public.perfil_id_atual() AND p.designado_grandes_eventos = true)
+  );
+DROP POLICY IF EXISTS grandes_orc_write ON grande_evento_orcamentos;
+CREATE POLICY grandes_orc_write ON grande_evento_orcamentos FOR ALL TO authenticated
+  USING (
+    public.papel_atual() = 'coordenador'
+    OR EXISTS (SELECT 1 FROM perfis p WHERE p.id = public.perfil_id_atual() AND p.designado_grandes_eventos = true)
+  )
+  WITH CHECK (
+    public.papel_atual() = 'coordenador'
+    OR EXISTS (SELECT 1 FROM perfis p WHERE p.id = public.perfil_id_atual() AND p.designado_grandes_eventos = true)
+  );
+
+DROP POLICY IF EXISTS grandes_rm_select ON grande_evento_rms;
+CREATE POLICY grandes_rm_select ON grande_evento_rms FOR SELECT TO authenticated
+  USING (
+    public.papel_atual() = 'coordenador'
+    OR EXISTS (SELECT 1 FROM perfis p WHERE p.id = public.perfil_id_atual() AND p.designado_grandes_eventos = true)
+  );
+DROP POLICY IF EXISTS grandes_rm_write ON grande_evento_rms;
+CREATE POLICY grandes_rm_write ON grande_evento_rms FOR ALL TO authenticated
+  USING (
+    public.papel_atual() = 'coordenador'
+    OR EXISTS (SELECT 1 FROM perfis p WHERE p.id = public.perfil_id_atual() AND p.designado_grandes_eventos = true)
+  )
+  WITH CHECK (
+    public.papel_atual() = 'coordenador'
+    OR EXISTS (SELECT 1 FROM perfis p WHERE p.id = public.perfil_id_atual() AND p.designado_grandes_eventos = true)
+  );
+
+DROP POLICY IF EXISTS grandes_email_select ON grande_evento_emails;
+CREATE POLICY grandes_email_select ON grande_evento_emails FOR SELECT TO authenticated
+  USING (
+    public.papel_atual() = 'coordenador'
+    OR EXISTS (SELECT 1 FROM perfis p WHERE p.id = public.perfil_id_atual() AND p.designado_grandes_eventos = true)
+  );
+DROP POLICY IF EXISTS grandes_email_write ON grande_evento_emails;
+CREATE POLICY grandes_email_write ON grande_evento_emails FOR ALL TO authenticated
+  USING (
+    public.papel_atual() = 'coordenador'
+    OR EXISTS (SELECT 1 FROM perfis p WHERE p.id = public.perfil_id_atual() AND p.designado_grandes_eventos = true)
+  )
+  WITH CHECK (
+    public.papel_atual() = 'coordenador'
+    OR EXISTS (SELECT 1 FROM perfis p WHERE p.id = public.perfil_id_atual() AND p.designado_grandes_eventos = true)
+  );
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON fichas_local TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON formatura_controles TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON formatura_formandos TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON grande_evento_orcamentos TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON grande_evento_rms TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON grande_evento_emails TO authenticated;
