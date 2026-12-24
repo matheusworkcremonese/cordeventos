@@ -16,8 +16,9 @@ import {
 } from '../lib/jornada'
 import { podeGerirEscala } from '../lib/permissions'
 import { resumoCargaPessoa, sugerirEquipeExecucao } from '../lib/scheduleSuggestion'
-import { dataHojeLocal, filtrarMinhaEscala, folgasPadraoSemana, preencherSemanaColaborador, rotuloBlocosHorario } from '../lib/escalaHorario'
+import { dataHojeLocal, filtrarMinhaEscala, folgasPadraoSemana, preencherSemanaColaborador } from '../lib/escalaHorario'
 import { eventoNoCampus, pessoaNoCampus } from '../lib/campusPreferencia'
+import { alertaSeisDiasSeguidos, resumoDomingosMes } from '../lib/cltEscala'
 import { SeletorCampus } from '../components/SeletorCampus'
 import { useCampusPreferido } from '../hooks/useCampusPreferido'
 import { AVISO_BH_TOTVS, podeVerBh, rotuloCodigoEscala } from '../lib/visibilidade'
@@ -115,11 +116,15 @@ export function EscalaPage() {
               const regra = avaliar5x2(p, state.escala, dias)
               const banco = bancoAcumuladoMin(p, state.escala)
               const semanaBanco = bancoSemanaMin(p, state.escala, dias)
+              const seisDias = alertaSeisDiasSeguidos(p, dias, state.escala)
+              const domingos = resumoDomingosMes(p, cursor, state.escala)
               return (
                 <div key={p.id} style={{ display: 'contents' }}>
                   <div className="week-name">
                     <button className="linkish" type="button" onClick={() => setEditando(p)}>{p.apelido}</button>
                     <span className={`badge ${regra.ok ? 'green' : 'orange'}`} data-testid={`cincoxd-${p.apelido}`} title={regra.alertas.join(' · ') || '5x2 ok'}>{regra.label}</span>
+                    {seisDias && <span className="badge orange" data-testid={`seis-dias-${p.apelido}`}>6 dias seguidos</span>}
+                    {domingos.abaixo && <span className="badge orange" data-testid={`domingos-${p.apelido}`}>Domingos {domingos.folgas}/{domingos.minimo}</span>}
                     {verBh && (
                       <span className={`badge ${banco > 180 ? 'orange' : banco < 0 ? 'gray' : 'green'}`} title={`Semana ${formatMinutos(semanaBanco)} · acumulado ${formatMinutos(banco)}`} data-testid={`banco-${p.apelido}`}>
                         {formatMinutos(banco)}
@@ -142,7 +147,12 @@ export function EscalaPage() {
                         onClick={() => setCelula({ pessoa: p, data: d })}
                       >
                         <strong>{reg.codigo ? rotuloCodigoEscala(reg.codigo, verBh, CODIGO_ESCALA_LABEL[reg.codigo]) : rotuloStatus(status, verBh)}</strong>
-                        {status === 'trabalho' && <span className={`${reg.abrirLocal ? 'abrir-local' : 'muted'} ${reg.horarioDiferenciado ? 'horario-diff' : ''}`} data-testid="blocos-horario">{rotuloBlocosHorario(reg)}</span>}
+                        {status === 'trabalho' && (
+                          <span className={`${reg.abrirLocal ? 'abrir-local' : 'muted'} ${reg.horarioDiferenciado ? 'horario-diff' : ''} blocos-horario`} data-testid="blocos-horario">
+                            <span>{(reg.entrada1 ?? reg.turnoInicio ?? '—')}–{(reg.saida1 ?? '—')}</span>
+                            {reg.entrada2 && reg.saida2 ? <span>{reg.entrada2}–{reg.saida2}</span> : null}
+                          </span>
+                        )}
                         {reg.freelancer && <span className="badge roxo">Freelancer</span>}
                         {verBh && <span className={carga.includes('Carga alta') ? 'carga-chip alta' : 'carga-chip'}>{formatHorasPlanilha(metricas.horasAMaisMin)}</span>}
                       </button>

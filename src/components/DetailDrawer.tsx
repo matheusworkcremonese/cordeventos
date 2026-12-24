@@ -2,7 +2,9 @@ import { useMemo, useState } from 'react'
 import { ACOMPANHAMENTO_OFICIAL, ATENCAO_LABEL, STATUS_LABEL, type Solicitacao, type StatusFluxo, type TipoSubatividade } from '../types'
 import { formatDateBR } from '../lib/dates'
 import { CHECKLIST_FORMATURA, CHECKLIST_INSCRICAO, progressoChecklist } from '../lib/checklists'
-import { exigeGestaoAcademicaEvento, validarAprovacaoAcademica } from '../lib/workflow'
+import { eventoSegueGestaoAcademica, exigeGestaoAcademicaEvento, validarAprovacaoAcademica } from '../lib/workflow'
+import { eventoAcademicoSemCc } from '../lib/centroCustoUnidade'
+import { montarEmailGestaoAcademica } from '../lib/emailGestaoAcademica'
 import { podeAprovarGestao, podeDefinirProdutor, podeGerirEscala, podeTriar } from '../lib/permissions'
 import { atualizarSolicitacao } from '../services/store'
 import { useAppState, useSessao } from '../hooks/useStore'
@@ -48,6 +50,7 @@ export function DetailDrawer({ item, onClose, pagina = false }: { item: Solicita
   const conflitos = detectarConflitosSala(state.solicitacoes, state.bufferMontagemMin, state.bufferDesmontagemMin)
     .filter((c) => c.aId === atual.id || c.bId === atual.id)
   const interno = sessao.papel !== 'solicitante'
+  const mostrarEmailGa = eventoAcademicoSemCc(atual)
 
   function mudar(status: StatusFluxo, extra: Partial<Solicitacao> = {}, detalhe?: string) {
     atualizarSolicitacao(atual.id, { status, ...extra }, {
@@ -80,7 +83,7 @@ export function DetailDrawer({ item, onClose, pagina = false }: { item: Solicita
       triagemCustosOk: true,
       triagemEmailsObs: emailsObs,
     }
-    if (exigeGestaoAcademicaEvento(atual) && !atual.centroCusto) {
+    if (eventoSegueGestaoAcademica(atual)) {
       mudar('aguardando_gestao_academica', extra, 'Data/local conferidos; custos seguem para a Gestão Acadêmica')
       return
     }
@@ -92,7 +95,7 @@ export function DetailDrawer({ item, onClose, pagina = false }: { item: Solicita
       {!pagina && <div className="drawer-backdrop" onClick={onClose} />}
       <aside className={pagina ? 'card stack evento-pagina' : 'drawer'} role="dialog" aria-label="Detalhe do evento">
         <div className="row" style={{ justifyContent: 'space-between' }}>
-          <span className="badge">{atual.protocolo}</span>
+          <span className="badge">{atual.protocolo}{atual.reservaId ? ` · [${atual.reservaId}]` : ''}</span>
           <button className="btn ghost" type="button" onClick={onClose}>{pagina ? 'Voltar' : 'Fechar'}</button>
         </div>
         {!pagina && (
@@ -117,7 +120,7 @@ export function DetailDrawer({ item, onClose, pagina = false }: { item: Solicita
           <>
             <div className="stack" style={{ marginTop: 16 }}>
               <div><strong>Campus / local</strong><div>{atual.campus} · {atual.localNome}</div></div>
-              <div><strong>Nº Controle / ID da reserva</strong><div>{atual.controleNumero || atual.reservaId ? `Controle ${atual.controleNumero || '—'} | ID ${atual.reservaId || '—'}` : 'Ainda não informado'}</div></div>
+              <div><strong>Nº Controle / ID da reserva</strong><div data-testid="id-reserva-evento">{atual.reservaId ? `[${atual.reservaId}]` : 'Ainda não informado'}{atual.controleNumero ? ` · Controle ${atual.controleNumero}` : ''}</div></div>
               <div><strong>Horário do evento</strong><div>{atual.horaInicio} às {atual.horaFim}</div></div>
               <div><strong>Abertura de portas</strong><div>{atual.aberturaPortas || '—'}</div></div>
               <div><strong>Montagem / desmontagem</strong><div>{atual.montagemInicio || '—'} · {atual.desmontagem || '—'}</div></div>
@@ -258,20 +261,36 @@ export function DetailDrawer({ item, onClose, pagina = false }: { item: Solicita
                   </label>
                   <label>
                     <input type="checkbox" checked={custosOk} onChange={(e) => setCustosOk(e.target.checked)} />
-                    {' '}Custos verificados ({exigeGestaoAcademicaEvento(atual) ? 'Gestão Acadêmica' : 'CC + aprovador do solicitante'})
+                    {' '}Custos verificados ({eventoSegueGestaoAcademica(atual) ? 'Gestão Acadêmica' : 'CC + aprovador do solicitante'})
                   </label>
                   <div className="field">
                     <label>Registro de trocas de e-mail, se necessário</label>
                     <textarea rows={2} value={emailsObs} onChange={(e) => setEmailsObs(e.target.value)} placeholder="Resumo das trocas" />
                   </div>
                   <button className="btn" type="button" onClick={confirmarTriagem}>
-                    {exigeGestaoAcademicaEvento(atual) && !atual.centroCusto
+                    {eventoSegueGestaoAcademica(atual)
                       ? 'Confirmar data/local e enviar para Gestão Acadêmica'
                       : 'Confirmar data/local e enviar para Agenda (Aguardando Produtor(a))'}
                   </button>
                 </div>
               )}
-              {atual.status === 'aguardando_gestao_academica' && podeAprovarGestao(sessao) && (
+              {mostrarEmailGa && (atual.status === 'em_triagem' || atual.status === 'aguardando_gestao_academica') && interno && (
+                <EmailGestaoAcademicaBloco evento={atual} />
+              )}
+              {(atual.status === 'em_triagem' || atual.status === 'aguardando_gestao_academica') && mostrarEmailGa && podeTriar(sessao) && (
+                <div className="card" data-testid="registrar-cc-academico">
+                  <div className="field">
+                    <label>CC aprovado pela Gerência Acadêmica</label>
+                    <input value={cc} onChange={(e) => setCc(e.target.value)} placeholder="Ex.: CC-DGRAD-204" />
+                  </div>
+                  <button className="btn" type="button" style={{ marginTop: 10 }} onClick={() => {
+                    const v = validarAprovacaoAcademica(cc)
+                    if (v) { setErro(v); return }
+                    mudar('aguardando_produtor', { centroCusto: cc, triagemDataLocalOk: true, triagemCustosOk: true }, `CC aprovado pela Gerência Acadêmica: ${cc}`)
+                  }}>Registrar CC e avançar para Aguardando Produtor(a)</button>
+                </div>
+              )}
+              {atual.status === 'aguardando_gestao_academica' && podeAprovarGestao(sessao) && !mostrarEmailGa && (
                 <div className="card">
                   <div className="field">
                     <label>Centro de Custo aprovado</label>
@@ -379,6 +398,7 @@ export function DetailDrawer({ item, onClose, pagina = false }: { item: Solicita
 
         {aba === 'informativos' && interno && modelo && (
           <div className="stack" style={{ marginTop: 16 }} data-testid="drawer-informativos">
+            {mostrarEmailGa && <EmailGestaoAcademicaBloco evento={atual} />}
             <div className="field">
               <label>Modelo</label>
               <select value={modelo.id} onChange={(e) => escolherModelo(e.target.value)}>
@@ -433,5 +453,23 @@ export function DetailDrawer({ item, onClose, pagina = false }: { item: Solicita
         </div>
       </aside>
     </>
+  )
+}
+
+function EmailGestaoAcademicaBloco({ evento }: { evento: Solicitacao }) {
+  const email = montarEmailGestaoAcademica(evento)
+  const [copiado, setCopiado] = useState(false)
+  return (
+    <div className="card stack" data-testid="email-gestao-academica">
+      <strong>E-mail para Gerência Acadêmica Administrativa</strong>
+      <p className="muted">Para: {email.para}. O envio não é automático.</p>
+      <div><strong>Assunto</strong><div data-testid="email-ga-assunto">{email.assunto}</div></div>
+      <pre className="muted" style={{ whiteSpace: 'pre-wrap', margin: 0 }} data-testid="email-ga-corpo">{email.corpo}</pre>
+      <div className="row">
+        <button className="btn" type="button" data-testid="copiar-email-ga" onClick={() => { void navigator.clipboard.writeText(`Assunto: ${email.assunto}\n\n${email.corpo}`); setCopiado(true) }}>Copiar texto</button>
+        <a className="btn secondary" data-testid="mailto-email-ga" href={email.mailto}>mailto:gacad-adm@unisinos.br</a>
+      </div>
+      {copiado && <span className="muted">Texto copiado.</span>}
+    </div>
   )
 }

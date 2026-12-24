@@ -24,8 +24,8 @@ const baseInterna: IntakeAnswers = {
 
 describe('ramificações do formulário oficial', () => {
   it('organizadora e coorganizadora pedem unidade/escola/curso e escondem o centro de custos da apoiadora', () => {
-    for (const promocao of ['Unisinos organizadora', 'Unisinos coorganizadora']) {
-      const visiveis = ids({ promocao }, 1)
+    for (const promocao of ['Unisinos Organizadora', 'Unisinos Coorganizadora (Interno/Externo)', 'Unisinos organizadora', 'Unisinos coorganizadora']) {
+      const visiveis = ids({ promocao }, 2)
       expect(visiveis).toContain('nomeUnidadeEscolaCurso')
       expect(visiveis).not.toContain('centroCustosNumeroDescritivo')
       expect(visiveis).not.toContain('instituicaoCoorganizadora')
@@ -34,8 +34,8 @@ describe('ramificações do formulário oficial', () => {
   })
 
   it('apoiadora e patrocina pedem centro de custos, instituição e autorizador', () => {
-    for (const promocao of ['Unisinos apoiadora', 'Unisinos patrocina']) {
-      const visiveis = ids({ promocao }, 1)
+    for (const promocao of ['Unisinos Apoiadora / Cedência', 'Unisinos apoiadora', 'Unisinos patrocina']) {
+      const visiveis = ids({ promocao }, 2)
       expect(visiveis).toContain('centroCustosNumeroDescritivo')
       expect(visiveis).toContain('instituicaoCoorganizadora')
       expect(visiveis).toContain('centroCustosAutorizadoPor')
@@ -46,9 +46,9 @@ describe('ramificações do formulário oficial', () => {
   })
 
   it('quem só solicita a reserva informa telefone e e-mail do organizador', () => {
-    const direto = ids({ envolvimento: 'Sou solicitante da reserva e organizador' }, 1)
+    const direto = ids({ envolvimento: 'Sou solicitante da reserva e organizador' }, 2)
     expect(direto).not.toContain('organizadorTelefone')
-    const apenas = ids({ envolvimento: 'Estou apenas solicitando a reserva' }, 1)
+    const apenas = ids({ envolvimento: 'Estou apenas solicitando a reserva' }, 2)
     expect(apenas).toContain('organizadorNome')
     expect(apenas).toContain('organizadorTelefone')
     expect(apenas).toContain('organizadorEmail')
@@ -121,6 +121,13 @@ describe('ramificações do formulário oficial', () => {
     })
     expect(subs.map((item) => item.tipo)).toEqual(['montagem', 'desmontagem', 'ensaio'])
     expect(validarEtapa(2, {
+      solicitanteNome: 'Ana Souza',
+      telefone: '51999999999',
+      solicitanteEmail: 'ana.souza@edu.unisinos.br',
+      unidadeResponsavel: 'DGRAD - Diretoria Acadêmica de Graduação',
+      promocao: 'Unisinos Organizadora',
+      nomeUnidadeEscolaCurso: 'Administração',
+      envolvimento: 'Sou solicitante da reserva e organizador',
       formato: 'Presencial',
       campus: 'São Leopoldo',
       localOficial: 'anfiteatro-padre-werner',

@@ -50,6 +50,7 @@ export function FilaPage() {
           <thead>
             <tr>
               <th>Protocolo</th>
+              <th>ID</th>
               <th>Evento</th>
               <th>Data</th>
               <th>Campus</th>
@@ -65,6 +66,7 @@ export function FilaPage() {
               return (
               <tr key={s.id} className={`clickable ${destaque ? 'status-alerta' : ''}`} onClick={() => setAberto(s)}>
                 <td>{s.protocolo}</td>
+                <td data-testid={`reserva-${s.id}`}>{s.reservaId ? `[${s.reservaId}]` : '—'}</td>
                 <td>{s.nomeEvento}{s.ehFormatura ? ' · Formatura' : ''}{s.origem === 'externo' ? <> <span className="badge orange">Externo</span></> : null}{s.origem === 'direto' ? <> <span className="badge">Direto / Equipe</span></> : null}</td>
                 <td>{formatDateBR(s.data)}</td>
                 <td>{s.campus}</td>
@@ -75,7 +77,7 @@ export function FilaPage() {
               )
             })}
             {!lista.length && (
-              <tr><td colSpan={7} className="muted">Nenhum item nesta fila.</td></tr>
+              <tr><td colSpan={8} className="muted">Nenhum item nesta fila.</td></tr>
             )}
           </tbody>
         </table>

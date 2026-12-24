@@ -1,5 +1,6 @@
 import { addDays, minutesToTime, timeToMinutes } from './dates'
 import { horarioDoDia, presencaMin, registroEfetivo, saidaFinal, totalDescansoMin } from './jornada'
+import { eventoExcedeJornada, intervaloSobrepoeEvento } from './escalaCobertura'
 import type { EscalaDia, Pessoa } from '../types'
 
 export function dataHojeLocal(agora = new Date()): string {
@@ -28,6 +29,9 @@ export interface JornadaPelosEventos extends HorarioCalculado {
   horaExtra: boolean
   descansoMin: number | null
   alertaDescanso: string | null
+  eventoExcedeCarga: boolean
+  intervaloDuranteEvento: boolean
+  orientacaoIntervalo: string | null
 }
 
 export interface HorarioCalculado {
@@ -191,12 +195,40 @@ export function jornadaPelosEventos(
   const saida2 = minutesToTime(Math.max(timeToMinutes(base.saida2), saidaAlvo, fimMin))
   if (timeToMinutes(saida2) - timeToMinutes(entrada1) - intervalo > carga) horaExtra = true
 
+  const principais = eventos.map((evento) => ({ horaInicio: evento.horaInicio, horaFim: evento.horaFim }))
+  let saida1 = base.saida1
+  let entrada2 = base.entrada2
+  if (intervaloSobrepoeEvento(saida1, entrada2, principais)) {
+    const eventoIni = Math.min(...principais.map((evento) => timeToMinutes(evento.horaInicio)))
+    const eventoFim = Math.max(...principais.map((evento) => timeToMinutes(evento.horaFim)))
+    const antesFim = eventoIni
+    const antesIni = antesFim - intervalo
+    const depoisIni = eventoFim
+    const depoisFim = depoisIni + intervalo
+    if (antesIni >= timeToMinutes(entrada1) && antesFim <= timeToMinutes(saida2)) {
+      saida1 = minutesToTime(antesIni)
+      entrada2 = minutesToTime(antesFim)
+    } else if (depoisIni >= timeToMinutes(entrada1) && depoisFim <= timeToMinutes(saida2)) {
+      saida1 = minutesToTime(depoisIni)
+      entrada2 = minutesToTime(depoisFim)
+    }
+  }
+  const intervaloDuranteEvento = intervaloSobrepoeEvento(saida1, entrada2, principais)
+  const eventoLongo = eventoExcedeJornada(pessoa, eventos)
+
   return {
     ...base,
+    saida1,
+    entrada2,
     saida2,
     horarioDiferenciado: entrada1 !== padrao.entrada || saida2 !== padrao.saida,
-    horaExtra,
+    horaExtra: horaExtra || eventoLongo,
     descansoMin,
     alertaDescanso,
+    eventoExcedeCarga: eventoLongo,
+    intervaloDuranteEvento,
+    orientacaoIntervalo: intervaloDuranteEvento
+      ? `O intervalo ${saida1}–${entrada2} cai durante o evento. Encaixe a chegada de um segundo colaborador do mesmo cargo e campus para cobrir o intervalo.`
+      : null,
   }
 }

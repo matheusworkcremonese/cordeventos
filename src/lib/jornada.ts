@@ -184,6 +184,17 @@ export function calcularSaldoDia(pessoa: Pessoa, data: string, escala: EscalaDia
   const padrao = horarioDoDia(pessoa, data)
   const esperadaMin = padrao.trabalha ? pessoa.horarioPadrao.cargaDiariaMin : 0
   const status = reg.status ?? 'folga'
+  if (reg.codigo === 'folga_obrigatoria' || reg.tipo === 'folga_obrigatoria') {
+    return {
+      status: 'folga',
+      presencaMin: 0,
+      intervaloMin: 0,
+      liquidaMin: 0,
+      esperadaMin: 0,
+      saldoMin: 0,
+      trabalhouEmFolgaPadrao: false,
+    }
+  }
   if (status !== 'trabalho') {
     const compensou = status === 'compensacao' && padrao.trabalha
     return {

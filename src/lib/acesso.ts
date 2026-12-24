@@ -9,6 +9,7 @@ import {
   podeVerGrandesEventos,
   podeVerLocaisTecnica,
 } from './visibilidade'
+import { completarRegraClt } from './cltEscala'
 
 export function guiasPadrao(papel: Papel): GuiaApp[] {
   if (papel === 'solicitante') return ['solicitar']
@@ -53,10 +54,10 @@ export function completarAcesso(
     designadoGrandesEventos: acessoPausado ? false : (typeof pessoa.designadoGrandesEventos === 'boolean' ? pessoa.designadoGrandesEventos : designadoGrandesPadrao({ ...pessoa, guiasLiberadas: pessoa.guiasLiberadas ?? [] } as Pessoa)),
     guiasLiberadas: [],
   }
-  return {
+  return completarRegraClt({
     ...base,
     guiasLiberadas: acessoPausado ? [] : guiasDaPessoaBase({ ...base, guiasLiberadas: pessoa.guiasLiberadas ?? [] }),
-  }
+  })
 }
 
 export function guiasDaPessoa(pessoa: Pessoa): GuiaApp[] {

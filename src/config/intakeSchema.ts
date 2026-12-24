@@ -3,6 +3,7 @@
  * Textos, obrigatoriedade, etapa e condição (`showIf`) ficam neste arquivo.
  * O assistente pula etapas e campos que não se aplicam ao pedido.
  */
+import { exigeCcDiretoNasRespostas, unidadeAcademica } from '../lib/centroCustoUnidade'
 import type { IntakeAnswers } from '../types'
 
 export type FieldType =
@@ -75,15 +76,39 @@ export const UNIDADES_FORMULARIO = [
   { value: 'TI Corporativa', label: 'TI Corporativa', sigla: 'UNITEC' },
 ] as const
 
+export const PROMOCAO_ORGANIZADORA = 'Unisinos Organizadora'
+export const PROMOCAO_APOIADORA = 'Unisinos Apoiadora / Cedência'
+export const PROMOCAO_COORGANIZADORA = 'Unisinos Coorganizadora (Interno/Externo)'
+
 export const PROMOCOES = [
-  'Unisinos organizadora',
-  'Unisinos coorganizadora',
-  'Unisinos apoiadora',
-  'Unisinos patrocina',
+  PROMOCAO_ORGANIZADORA,
+  PROMOCAO_APOIADORA,
+  PROMOCAO_COORGANIZADORA,
 ] as const
 
-export const PROMOCAO_INTERNA = ['Unisinos organizadora', 'Unisinos coorganizadora']
-export const PROMOCAO_EXTERNA = ['Unisinos apoiadora', 'Unisinos patrocina']
+export const PROMOCAO_INTERNA = [
+  PROMOCAO_ORGANIZADORA,
+  PROMOCAO_COORGANIZADORA,
+  'Unisinos organizadora',
+  'Unisinos coorganizadora',
+]
+export const PROMOCAO_EXTERNA = [
+  PROMOCAO_APOIADORA,
+  'Unisinos apoiadora',
+  'Unisinos patrocina',
+]
+
+export const PROMOCAO_DESCRITIVOS: Record<string, string> = {
+  [PROMOCAO_ORGANIZADORA]: '100% Unisinos — local, organização e operação técnica pela equipe Unisinos; o produtor alinha todas as necessidades.',
+  'Unisinos organizadora': '100% Unisinos — local, organização e operação técnica pela equipe Unisinos; o produtor alinha todas as necessidades.',
+  [PROMOCAO_APOIADORA]: 'Cedência de espaço / parceria — a Unisinos cede o espaço (sem operação técnica interna; técnicos acompanham, mas a operação vem de fora/freelancer, salvo demandas combinadas).',
+  'Unisinos apoiadora': 'Cedência de espaço / parceria — a Unisinos cede o espaço (sem operação técnica interna; técnicos acompanham, mas a operação vem de fora/freelancer, salvo demandas combinadas).',
+  'Unisinos patrocina': 'Cedência de espaço / parceria — a Unisinos cede o espaço (sem operação técnica interna; técnicos acompanham, mas a operação vem de fora/freelancer, salvo demandas combinadas).',
+  [PROMOCAO_COORGANIZADORA]: 'Evento externo/parceria com operação e/ou outras demandas internas (ou somente parceria Unisinos, conforme alinhamento).',
+  'Unisinos coorganizadora': 'Evento externo/parceria com operação e/ou outras demandas internas (ou somente parceria Unisinos, conforme alinhamento).',
+}
+
+export const LINK_POSTOS_AULA = 'https://forms.cloud.microsoft/pages/responsepage.aspx?id=Kiu3yTQLJUS5x8JFnsAVH4--I2uypo9Ll4HbZg6mHMlUQjFRUEcxNUZZODlaMEpMUzdVSEFJSkNETy4u&route=shorturl'
 
 export const ENVOLVIMENTOS = [
   'Sou solicitante da reserva e organizador',
@@ -171,32 +196,35 @@ function opts(values: readonly string[]) {
 }
 
 export const INTAKE_STEPS: IntakeStep[] = [
-  { id: 1, title: 'Solicitante e promoção', subtitle: 'Quem pede, unidade e papel da Unisinos' },
-  { id: 2, title: 'Campus e local', subtitle: 'Espaço e o que aquele local exige' },
+  { id: 1, title: 'Local e tipo', subtitle: 'Campus, espaço e tipo de atividade' },
+  { id: 2, title: 'Solicitante e promoção', subtitle: 'Quem pede, unidade e papel da Unisinos' },
   { id: 3, title: 'Dados do evento', subtitle: 'Data, público, formato e operação' },
   { id: 4, title: 'Site e certificação', subtitle: 'Só aparece se o evento tiver site' },
   { id: 5, title: 'Necessidades e resumo', subtitle: 'Divulgação, planilhas e envio' },
 ]
 
 export const INTAKE_FIELDS: IntakeField[] = [
-  { id: 'solicitanteNome', step: 1, label: 'Nome completo', type: 'text', required: true, section: 'Solicitante' },
-  { id: 'telefone', step: 1, label: 'Telefone e/ou ramal', type: 'tel', required: true, section: 'Solicitante' },
-  { id: 'solicitanteEmail', step: 1, label: 'E-mail institucional', type: 'email', required: true, section: 'Solicitante', help: 'Usado para acompanhar o protocolo.' },
-  { id: 'unidadeResponsavel', step: 1, label: 'Unidade responsável', type: 'select', required: true, section: 'Solicitante', options: UNIDADES_FORMULARIO.map((u) => ({ value: u.value, label: u.label })) },
-  { id: 'promocao', step: 1, label: 'Promoção', type: 'select', required: true, section: 'Promoção', options: opts(PROMOCOES) },
-  { id: 'nomeUnidadeEscolaCurso', step: 1, label: 'Nome da Unidade, Escola, Curso', type: 'text', required: true, section: 'Promoção', showIf: { field: 'promocao', in: [...PROMOCAO_INTERNA] } },
-  { id: 'centroCustosNumeroDescritivo', step: 1, label: 'Número e descritivo de centro de custos', type: 'text', required: true, section: 'Promoção', showIf: { field: 'promocao', in: [...PROMOCAO_EXTERNA] } },
-  { id: 'instituicaoCoorganizadora', step: 1, label: 'Nome da Instituição coorganizadora', type: 'text', required: true, section: 'Promoção', showIf: { field: 'promocao', in: [...PROMOCAO_EXTERNA] } },
-  { id: 'centroCustosAutorizadoPor', step: 1, label: 'Centro de custos autorizado por', type: 'text', required: true, section: 'Promoção', showIf: { field: 'promocao', in: [...PROMOCAO_EXTERNA] } },
-  { id: 'envolvimento', step: 1, label: 'Envolvimento com o evento', type: 'select', required: true, section: 'Envolvimento', options: opts(ENVOLVIMENTOS) },
-  { id: 'organizadorNome', step: 1, label: 'Nome completo do organizador', type: 'text', section: 'Organizador', showIf: { field: 'envolvimento', equals: 'Estou apenas solicitando a reserva' } },
-  { id: 'organizadorTelefone', step: 1, label: 'Telefone e/ou ramal do organizador', type: 'tel', required: true, section: 'Organizador', showIf: { field: 'envolvimento', equals: 'Estou apenas solicitando a reserva' } },
-  { id: 'organizadorEmail', step: 1, label: 'E-mail do organizador', type: 'email', required: true, section: 'Organizador', showIf: { field: 'envolvimento', equals: 'Estou apenas solicitando a reserva' } },
+  { id: 'campus', step: 1, label: 'Campus', type: 'select', required: true, section: 'Campus e local', options: CAMPI_FORMULARIO.map((c) => ({ value: c.value, label: c.label })) },
+  { id: 'localOficial', step: 1, label: 'Local', type: 'select', required: true, section: 'Campus e local', showIf: { field: 'campus', in: ['São Leopoldo', 'Porto Alegre'] } },
+  { id: 'localOutro', step: 1, label: 'Qual local?', type: 'text', required: true, section: 'Campus e local', showIf: { field: 'localOficial', equals: 'outra' } },
+  { id: 'tipoFormulario', step: 1, label: 'Tipo de atividade', type: 'select', required: true, section: 'Tipo de atividade', options: opts(TIPOS_FORMULARIO) },
+  { id: 'tipoOutro', step: 1, label: 'Qual tipo?', type: 'text', required: true, section: 'Tipo de atividade', showIf: { field: 'tipoFormulario', equals: 'Outros' } },
+  { id: 'formato', step: 1, label: 'Formato do evento', type: 'select', required: true, section: 'Campus e local', options: opts(['Presencial', 'Online', 'Híbrido']), help: 'Online dispensa a escolha de sala.' },
 
-  { id: 'formato', step: 2, label: 'Formato do evento', type: 'select', required: true, section: 'Campus', options: opts(['Presencial', 'Online', 'Híbrido']), help: 'Online dispensa a escolha de sala.' },
-  { id: 'campus', step: 2, label: 'Campus', type: 'select', required: true, section: 'Campus', options: CAMPI_FORMULARIO.map((c) => ({ value: c.value, label: c.label })) },
-  { id: 'localOficial', step: 2, label: 'Local', type: 'select', required: true, section: 'Local', showIf: { field: 'campus', in: ['São Leopoldo', 'Porto Alegre'] } },
-  { id: 'localOutro', step: 2, label: 'Qual local?', type: 'text', required: true, section: 'Local', showIf: { field: 'localOficial', equals: 'outra' } },
+  { id: 'solicitanteNome', step: 2, label: 'Nome completo', type: 'text', required: true, section: 'Solicitante' },
+  { id: 'telefone', step: 2, label: 'Telefone e/ou ramal', type: 'tel', required: true, section: 'Solicitante' },
+  { id: 'solicitanteEmail', step: 2, label: 'E-mail institucional', type: 'email', required: true, section: 'Solicitante', help: 'Usado para acompanhar o protocolo.' },
+  { id: 'unidadeResponsavel', step: 2, label: 'Unidade responsável', type: 'select', required: true, section: 'Solicitante', options: UNIDADES_FORMULARIO.map((u) => ({ value: u.value, label: u.label })) },
+  { id: 'promocao', step: 2, label: 'Promoção', type: 'select', required: true, section: 'Promoção', options: opts(PROMOCOES) },
+  { id: 'nomeUnidadeEscolaCurso', step: 2, label: 'Nome da Unidade, Escola, Curso', type: 'text', required: true, section: 'Promoção', showIf: { field: 'promocao', in: [...PROMOCAO_INTERNA] } },
+  { id: 'centroCustosNumeroDescritivo', step: 2, label: 'Número e descritivo do Centro de Custos', type: 'text', required: true, section: 'Centro de Custos', showIf: { field: 'promocao', in: [...PROMOCAO_EXTERNA] } },
+  { id: 'instituicaoCoorganizadora', step: 2, label: 'Nome da Instituição coorganizadora', type: 'text', required: true, section: 'Promoção', showIf: { field: 'promocao', in: [...PROMOCAO_EXTERNA] } },
+  { id: 'centroCustosAutorizadoPor', step: 2, label: 'Centro de custos autorizado por', type: 'text', required: true, section: 'Centro de Custos', showIf: { field: 'promocao', in: [...PROMOCAO_EXTERNA] } },
+  { id: 'envolvimento', step: 2, label: 'Envolvimento com o evento', type: 'select', required: true, section: 'Envolvimento', options: opts(ENVOLVIMENTOS) },
+  { id: 'organizadorNome', step: 2, label: 'Nome completo do organizador', type: 'text', section: 'Organizador', showIf: { field: 'envolvimento', equals: 'Estou apenas solicitando a reserva' } },
+  { id: 'organizadorTelefone', step: 2, label: 'Telefone e/ou ramal do organizador', type: 'tel', required: true, section: 'Organizador', showIf: { field: 'envolvimento', equals: 'Estou apenas solicitando a reserva' } },
+  { id: 'organizadorEmail', step: 2, label: 'E-mail do organizador', type: 'email', required: true, section: 'Organizador', showIf: { field: 'envolvimento', equals: 'Estou apenas solicitando a reserva' } },
+
 
   { id: 'teraEnsaio', step: 2, label: 'Terá realização de ensaio?', type: 'simnao', required: true, section: 'Palco', options: simNao, showIf: { field: 'localOficial', in: LOCAIS_PALCO } },
   { id: 'ensaioInicio', step: 2, label: 'Início do ensaio', type: 'time', required: true, section: 'Palco', showIf: [{ field: 'localOficial', in: LOCAIS_PALCO }, { field: 'teraEnsaio', equals: 'Sim' }] },
@@ -231,8 +259,6 @@ export const INTAKE_FIELDS: IntakeField[] = [
   { id: 'descricao', step: 3, label: 'Breve descrição do evento/atividade', type: 'textarea', required: true, section: 'Evento' },
   { id: 'publicoEstimado', step: 3, label: 'Expectativa total de participantes (internos e externos)', type: 'number', required: true, section: 'Público' },
   { id: 'participantesExternos', step: 3, label: 'Número previsto de participantes externos', type: 'number', required: true, section: 'Público', help: AVISO_LISTA_CPF },
-  { id: 'tipoFormulario', step: 3, label: 'Tipo de evento', type: 'select', required: true, section: 'Evento', options: opts(TIPOS_FORMULARIO) },
-  { id: 'tipoOutro', step: 3, label: 'Qual tipo?', type: 'text', required: true, section: 'Evento', showIf: { field: 'tipoFormulario', equals: 'Outros' } },
   { id: 'transmissaoVia', step: 3, label: 'Transmissão via', type: 'select', required: true, section: 'Transmissão', options: [{ value: 'Microsoft Teams', label: 'Microsoft Teams' }, { value: 'YouTube', label: 'YouTube' }], showIf: { field: 'formato', equals: 'Híbrido' } },
   { id: 'youtubeCanalUrl', step: 3, label: 'Informe o canal/URL do YouTube', type: 'text', required: true, section: 'Transmissão', showIf: [{ field: 'formato', equals: 'Híbrido' }, { field: 'transmissaoVia', equals: 'YouTube' }] },
   { id: 'avisoYoutube', step: 3, label: AVISO_YOUTUBE, type: 'aviso', section: 'Transmissão', showIf: [{ field: 'formato', equals: 'Híbrido' }, { field: 'transmissaoVia', equals: 'YouTube' }] },
@@ -297,6 +323,15 @@ export function siteDoEventoAtivo(answers: IntakeAnswers): boolean {
 
 export function fieldVisible(field: IntakeField, answers: IntakeAnswers): boolean {
   if (field.step === 4 && !siteDoEventoAtivo(answers)) return false
+  const unidade = String(answers.unidadeResponsavel ?? '')
+  if (field.id === 'centroCustosNumeroDescritivo' || field.id === 'centroCustosAutorizadoPor') {
+    if (unidadeAcademica(unidade)) return false
+    if (exigeCcDiretoNasRespostas(answers)) return true
+  }
+  if ((field.id === 'centroCusto' || field.id.startsWith('aprovadorCusto') || field.id === 'avisoGestao') && unidadeAcademica(unidade)) {
+    return field.id === 'avisoGestao'
+  }
+  if (field.id === 'avisoGestao' && unidadeAcademica(unidade)) return true
   if (!field.showIf) return true
   const rules = Array.isArray(field.showIf) ? field.showIf : [field.showIf]
   return rules.every((rule) => regraAtende(rule, answers))
@@ -313,4 +348,4 @@ export function camposVisiveis(answers: IntakeAnswers, step?: 1 | 2 | 3 | 4 | 5)
   return INTAKE_FIELDS.filter((field) => (step ? field.step === step : true) && fieldVisible(field, answers))
 }
 
-export const DRAFT_KEY = 'cordeventos-v2-intake-draft-v2'
+export const DRAFT_KEY = 'cordeventos-v2-intake-draft-v3'

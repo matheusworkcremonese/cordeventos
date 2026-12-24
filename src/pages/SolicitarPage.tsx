@@ -4,8 +4,10 @@ import {
   AVISO_ABERTURA,
   DRAFT_KEY,
   INTAKE_STEPS,
+  LINK_POSTOS_AULA,
   camposVisiveis,
   etapasVisiveis,
+  PROMOCAO_INTERNA,
 } from '../config/intakeSchema'
 import {
   contextoAprovacao,
@@ -42,8 +44,9 @@ export function SolicitarPage() {
   const [enviado, setEnviado] = useState<Solicitacao | null>(null)
 
   const contexto = useMemo(() => contextoAprovacao(answers), [answers])
+  const aula = answers.tipoFormulario === 'Atividade de Aula'
   const etapas = etapasVisiveis(answers)
-  const visiveis = camposVisiveis(contexto, step)
+  const visiveis = camposVisiveis(contexto, step).filter((field) => !aula || ['campus', 'localOficial', 'localOutro', 'tipoFormulario'].includes(field.id))
   const indice = Math.max(etapas.indexOf(step), 0)
 
   useEffect(() => {
@@ -73,7 +76,7 @@ export function SolicitarPage() {
       }
       if (id === 'formato' && value !== 'Online' && prev.campus === 'Online') next.campus = ''
       if (id === 'campus') next.localOficial = ''
-      if (id === 'promocao' && value !== 'Unisinos organizadora' && value !== 'Unisinos coorganizadora') next.criarSite = 'Não'
+      if (id === 'promocao' && !PROMOCAO_INTERNA.includes(String(value))) next.criarSite = 'Não'
       return next
     })
   }
@@ -159,6 +162,17 @@ export function SolicitarPage() {
         )}
       </div>
 
+      {aula && step === 1 && (
+        <div className="notice" data-testid="aviso-atividade-aula">
+          <strong>Atividade de Aula é solicitada diretamente aos Postos</strong>
+          <p>Atividades de aula não seguem o fluxo de Eventos. Abra o formulário dos Postos em uma nova aba. Se escolheu por engano, volte e selecione outro tipo.</p>
+          <div className="row">
+            <a className="btn" data-testid="link-postos-aula" href={LINK_POSTOS_AULA} target="_blank" rel="noreferrer">Abrir formulário dos Postos</a>
+            <button className="btn secondary" type="button" data-testid="voltar-tipo-aula" onClick={() => setField('tipoFormulario', '')}>Voltar e escolher outro tipo</button>
+          </div>
+        </div>
+      )}
+
       {step === 5 && (
         <div className="card stack">
           <strong>Resumo</strong>
@@ -186,7 +200,8 @@ export function SolicitarPage() {
       <div className="row">
         <button className="btn secondary" type="button" disabled={indice === 0} onClick={() => { setErro(''); setStep(etapaAnterior(step, answers)) }}>Voltar</button>
         {step !== 5 ? (
-          <button className="btn" type="button" onClick={() => {
+          <button className="btn" type="button" disabled={aula} onClick={() => {
+            if (aula) { setErro('Atividade de Aula é solicitada diretamente aos Postos.'); return }
             const falha = validarEtapa(step, answers)
             if (falha) { setErro(falha); return }
             setErro('')

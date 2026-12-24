@@ -211,11 +211,15 @@ tr.clickable:hover { background: #F8FAFD; }
 .week-cell.descanso-alerta, tr.descanso-alerta { box-shadow: inset 0 0 0 1px #FE4900; }
 .entrada-abrir { color: #B42318; font-weight: 700; }
 .abrir-local {
+  display: inline-flex;
+  align-items: center;
   background: #DC2626;
   color: #FFFFFF;
   border-radius: 6px;
-  padding: 1px 6px;
+  padding: 4px 8px;
   font-weight: 800;
+  line-height: 1.375;
+  overflow: visible;
 }
 .abrir-local-campo {
   background: #FEF2F2 !important;
@@ -225,19 +229,40 @@ tr.clickable:hover { background: #F8FAFD; }
 }
 .horario-diff,
 .muted.horario-diff {
+  display: inline-flex;
+  align-items: center;
   color: #141B40;
   font-weight: 700;
+  line-height: 1.375;
+  padding: 4px 8px;
+  overflow: visible;
   text-decoration: underline;
   text-decoration-thickness: 2px;
-  text-underline-offset: 2px;
+  text-underline-offset: 3px;
   text-decoration-color: #D97706;
 }
 .rider-tabela th, .rider-tabela td { padding: 8px 6px; }
 .rider-tabela input, .rider-tabela select { width: 100%; min-width: 0; }
 .rider-tabela td:nth-child(3) { width: 64px; }
 .abrir-local.horario-diff {
+  display: inline-flex;
   color: #FFFFFF;
   text-decoration-color: #FFFFFF;
+  padding: 4px 8px;
+  line-height: 1.375;
+  overflow: visible;
+}
+.alerta-interjornada {
+  display: block;
+  margin-top: 6px;
+  background: #FFF4E5;
+  color: #9A3412;
+  border: 1px solid #FDBA74;
+  border-radius: 8px;
+  padding: 6px 8px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.35;
 }
 .alertas-qtd {
   background: #DC2626;
@@ -269,7 +294,7 @@ details.card summary { cursor: pointer; font-weight: 650; }
 .escala-grid { grid-template-columns: 210px repeat(7, 1fr); }
 .week-name { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
 .linkish { border: 0; background: transparent; padding: 0; font-weight: 700; color: var(--azul-fundo); cursor: pointer; }
-.cell-btn { cursor: pointer; text-align: left; width: 100%; }
+.cell-btn { cursor: pointer; text-align: left; width: 100%; overflow: visible; }
 .week-cell.off { background: #F7F8FB; }
 .week-cell strong { display: block; font-size: 12px; }
 .modal {
@@ -288,8 +313,9 @@ details.card summary { cursor: pointer; font-weight: 650; }
 .evento-pick.on { border-color: var(--azul); background: #F4F7FD; }
 .evento-pick span { color: var(--muted); font-size: 12px; }
 .week-head, .week-name, .week-cell {
-  background: white; border: 1px solid var(--linha); border-radius: 10px; padding: 8px; min-height: 64px;
+  background: white; border: 1px solid var(--linha); border-radius: 10px; padding: 8px; min-height: 92px; overflow: visible;
 }
+button.week-cell { overflow: visible; }
 .week-name { font-weight: 600; }
 .week-cell select { width: 100%; min-width: 0; padding: 6px 8px; font-size: 12px; }
 .carga-chip { display: inline-block; margin-top: 6px; font-size: 11px; font-weight: 600; border-radius: 999px; padding: 2px 7px; background: #EEF2FA; color: var(--azul); }
@@ -326,7 +352,38 @@ details.card summary { cursor: pointer; font-weight: 650; }
 .previa-local .local-foto { width: min(100%, 360px); max-height: 180px; object-fit: cover; border-radius: 12px; background: #141B40; }
 .evento-pagina { max-width: 980px; }
 .seletor-campus { gap: 6px; }
-.week-cell .muted, .week-cell .abrir-local, .week-cell .horario-diff { font-size: 11px; line-height: 1.25; }
+.week-cell .muted, .week-cell .abrir-local, .week-cell .horario-diff {
+  display: inline-block;
+  max-width: 100%;
+  font-size: 11px;
+  line-height: 1.45;
+  padding: 4px 8px 6px;
+  overflow: visible;
+  white-space: normal;
+  vertical-align: top;
+}
+.week-cell .abrir-local.horario-diff {
+  display: inline-block;
+  padding: 4px 8px 6px;
+  line-height: 1.45;
+  overflow: visible;
+}
+.week-cell .blocos-horario {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  max-width: 100%;
+  overflow: visible;
+  line-height: 1.45;
+  padding: 4px 8px 7px;
+}
+.week-cell .blocos-horario > span {
+  display: block;
+  line-height: 1.45;
+  overflow: visible;
+  white-space: nowrap;
+}
 .home-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 .home-grid.cols-1 { grid-template-columns: 1fr; }
 .home-grid.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }

@@ -21,6 +21,8 @@ import { AVISO_BH_TOTVS, rotuloCodigoEscala } from '../lib/visibilidade'
 import { atualizarSolicitacao, upsertEscala } from '../services/store'
 import { useAppState } from '../hooks/useStore'
 import { eventoNoCampus, type FiltroCampus } from '../lib/campusPreferencia'
+import { textoAbonoFolgaObrigatoria } from '../lib/cltEscala'
+import { eventoExcedeJornada, orientacaoCoberturaIntervalo, sugerirSegundoColaborador } from '../lib/escalaCobertura'
 import { CODIGO_ESCALA_LABEL, type CodigoEscala, type Pessoa, type TurnoEscala } from '../types'
 
 const CODIGOS = Object.entries(CODIGO_ESCALA_LABEL) as [CodigoEscala, string][]
@@ -53,6 +55,8 @@ export function EscalaDiaModal({
   const [bhLiberadoMin, setBhLiberadoMin] = useState(registro.bhLiberadoMin ?? 0)
   const [alertaEventos, setAlertaEventos] = useState<string | null>(null)
   const [horaExtraEventos, setHoraExtraEventos] = useState(false)
+  const [orientacaoIntervalo, setOrientacaoIntervalo] = useState<string | null>(null)
+  const [copiadoAbono, setCopiadoAbono] = useState(false)
 
   const eventos = eventosDoDia(data, state.solicitacoes.filter((evento) => eventoNoCampus(evento, campusFiltro)))
   const selecionados = eventos.filter((e) => {
@@ -89,6 +93,11 @@ export function EscalaDiaModal({
   const metricas = metricasDia2026(atual, data, previewEscala)
   const cargas = cargasContinuasDoProdutor(atual.id, data, state.solicitacoes)
   const sobrepoe = eventosSobrepostos(selecionados)
+  const eventoLongo = eventoExcedeJornada(atual, selecionados)
+  const segundo = eventoLongo || orientacaoIntervalo
+    ? sugerirSegundoColaborador({ pessoa: atual, data, pessoas: state.pessoas, escala: state.escala, eventos: state.solicitacoes })
+    : null
+  const abono = textoAbonoFolgaObrigatoria(atual, data)
 
   function persistir(next?: Partial<{
     codigo: CodigoEscala
@@ -189,6 +198,11 @@ export function EscalaDiaModal({
                     horarioDiferenciado: calc.horarioDiferenciado,
                   })
                 }} />
+                {metricas.alertaDescanso && (
+                  <span className="alerta-interjornada" data-testid="alerta-interjornada">
+                    Interjornada menor que 11h{metricas.descansoMin != null ? ` · descanso ${formatHorasPlanilha(metricas.descansoMin)}` : ''}
+                  </span>
+                )}
               </div>
               <div className="field">
                 <label>Saída 1</label>
@@ -237,6 +251,19 @@ export function EscalaDiaModal({
           </>
         )}
 
+        {codigo === 'folga_obrigatoria' && (
+          <div className="card stack" data-testid="folga-obrigatoria-abono">
+            <p>Folga obrigatória não abate o banco de horas. Impacto no banco: <strong data-testid="impacto-folga-obrigatoria">00h00</strong>.</p>
+            <div className="row">
+              <button className="btn" type="button" data-testid="email-abono-adriano" onClick={() => { void navigator.clipboard.writeText(`Assunto: ${abono.assunto}\n\n${abono.corpo}`); setCopiadoAbono(true) }}>E-mail de abono para Adriano</button>
+              <button className="btn secondary" type="button" data-testid="copiar-abono" onClick={() => { void navigator.clipboard.writeText(`Assunto: ${abono.assunto}\n\n${abono.corpo}`); setCopiadoAbono(true) }}>Copiar texto</button>
+              <a className="btn secondary" data-testid="mailto-abono" href={abono.mailto}>Abrir e-mail</a>
+            </div>
+            {copiadoAbono && <span className="muted">Texto copiado. O e-mail não é enviado automaticamente.</span>}
+            <pre className="muted" style={{ whiteSpace: 'pre-wrap', margin: 0 }}>{abono.corpo}</pre>
+          </div>
+        )}
+
         <div className="kpi-grid">
           <div className="kpi"><span className="muted">Hs diárias</span><strong>{formatHorasPlanilha(metricas.hsDiariasMin)}</strong></div>
           {verBh && <div className="kpi"><span className="muted">Horas a mais</span><strong>{formatHorasPlanilha(metricas.horasAMaisMin)}</strong></div>}
@@ -246,9 +273,21 @@ export function EscalaDiaModal({
           {verBh && <span className="badge">{AVISO_BH_TOTVS}</span>}
           <div className="kpi"><span className="muted">Presença</span><strong>{formatDuracao(saldo.presencaMin)}</strong></div>
         </div>
-        {metricas.alertaDescanso && <div className="badge red">Interjornada menor que 11h</div>}
         {alertaEventos && <div className="badge red" data-testid="alerta-descanso-eventos">{alertaEventos}</div>}
-        {horaExtraEventos && <div className="badge orange" data-testid="hora-extra-eventos">Hora extra: o evento é mais longo que a jornada do colaborador.</div>}
+        {(horaExtraEventos || eventoLongo) && <div className="badge orange" data-testid="hora-extra-eventos">Hora extra: o evento é mais longo que a jornada do colaborador.</div>}
+        {orientacaoIntervalo && <div className="notice" data-testid="orientacao-intervalo">{orientacaoIntervalo}</div>}
+        {segundo && (
+          <div className="suggest" data-testid="sugestao-segundo-colaborador">
+            <strong>Sugestão: {segundo.apelido}</strong>
+            <div className="motivo">Mesmo cargo e campus, livre neste dia, para cobrir a jornada ou o intervalo.</div>
+            {gestor && selecionados[0] && (
+              <button className="btn secondary" type="button" data-testid="adicionar-segundo-colaborador" onClick={() => {
+                const pai = state.solicitacoes.find((s) => s.id === idEventoPai(selecionados[0].id)) ?? selecionados[0]
+                atualizarSolicitacao(pai.id, { equipeExecucaoIds: vincularEventoDia(pai, segundo.id, true) })
+              }}>+ Adicionar {segundo.apelido}</button>
+            )}
+          </div>
+        )}
 
         {cargas.some((c) => c.nivel === 'alta') && (
           <div className="badge orange">Carga alta: cuidando de documentação de {cargas.find((c) => c.nivel === 'alta')?.eventoNome}</div>
@@ -270,7 +309,10 @@ export function EscalaDiaModal({
               setIntervaloMin(jornada.intervaloMin)
               setHorarioDiferenciado(jornada.horarioDiferenciado)
               setAlertaEventos(jornada.alertaDescanso)
-              setHoraExtraEventos(jornada.horaExtra)
+              setHoraExtraEventos(jornada.horaExtra || jornada.eventoExcedeCarga)
+              setOrientacaoIntervalo(jornada.intervaloDuranteEvento
+                ? orientacaoCoberturaIntervalo(atual, segundo, jornada.saida1, jornada.entrada2)
+                : jornada.orientacaoIntervalo)
               persistir({
                 codigo: 'trabalho',
                 entrada1: jornada.entrada1,

@@ -289,6 +289,18 @@ export function CadastrosPage() {
                 <option>Fora da sede</option>
               </select>
             </div>
+            <div className="field">
+              <label>Mínimo de domingos de folga/mês (CLT)</label>
+              <input
+                type="number"
+                min={0}
+                max={5}
+                data-testid="min-domingos-folga"
+                value={acesso.minDomingosFolgaMes ?? (acesso.sexo === 'F' ? 2 : 1)}
+                onChange={(e) => atualizarPessoa(acesso.id, { minDomingosFolgaMes: Number(e.target.value) })}
+              />
+              <span className="help">Padrão CLT: 1 domingo/mês para homens e 2 para mulheres.</span>
+            </div>
             {statusDe(acesso) !== 'ativo' && <p className="muted">{rotuloAcesso(acesso, state.pessoas)}. As guias voltam ao encerrar férias ou permanecem revogadas após o desligamento.</p>}
             <div className="row">
               {GUIAS_APP.map((g) => (

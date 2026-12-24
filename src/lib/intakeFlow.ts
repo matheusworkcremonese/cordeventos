@@ -11,6 +11,7 @@ import {
 import { localPorNome } from '../data/catalogs'
 import { diffDays, todayISO } from './dates'
 import { defaultsAtencao, regraAprovacao, solicitanteInformaCentroCusto, validarCentroCustoSolicitante } from './workflow'
+import { exigeCcDiretoNasRespostas, unidadeAcademica } from './centroCustoUnidade'
 import type {
   Campus,
   Formato,
@@ -103,7 +104,7 @@ export function validarEtapa(step: 1 | 2 | 3 | 4 | 5, answers: IntakeAnswers): s
       return `${field.label}: use no máximo ${field.maxLines} linhas.`
     }
   }
-  if (step === 2 && answers.pessoasPalco !== undefined && answers.pessoasPalco !== '' && Number(answers.pessoasPalco) > 100) {
+  if (answers.pessoasPalco !== undefined && answers.pessoasPalco !== '' && Number(answers.pessoasPalco) > 100) {
     return 'A previsão de pessoas no palco não pode passar de 100 ao mesmo tempo.'
   }
   if (step === 3 && answers.data && diffDays(todayISO(), String(answers.data)) < ANTECEDENCIA_MINIMA_DIAS && !answers.cienteForaPrazo) {
@@ -167,8 +168,9 @@ export function montarSolicitacao(answers: IntakeAnswers, sessao: Pessoa, protoc
   const att = defaultsAtencao(mapeado.tipo, mapeado.ehFormatura)
   const local = localDoFormulario(answers)
   const externa = PROMOCAO_EXTERNA.includes(String(answers.promocao ?? ''))
-  const centroCusto = externa
-    ? String(answers.centroCustosNumeroDescritivo || '')
+  const ccDireto = exigeCcDiretoNasRespostas(answers)
+  const centroCusto = ccDireto || externa
+    ? String(answers.centroCustosNumeroDescritivo || answers.centroCusto || '')
     : (answers.centroCusto ? String(answers.centroCusto) : undefined)
   const observacoes = [
     answers.maisDatasHorarios ? `Outras datas: ${answers.maisDatasHorarios}` : '',
@@ -199,9 +201,9 @@ export function montarSolicitacao(answers: IntakeAnswers, sessao: Pessoa, protoc
     unidade: siglaUnidade(String(answers.unidadeResponsavel || '')),
     cursoArea: String(answers.nomeUnidadeEscolaCurso || answers.instituicaoCoorganizadora || ''),
     centroCusto: centroCusto || undefined,
-    aprovadorCustoNome: externa ? String(answers.centroCustosAutorizadoPor || '') : (answers.aprovadorCustoNome ? String(answers.aprovadorCustoNome) : undefined),
-    aprovadorCustoSetor: externa ? String(answers.instituicaoCoorganizadora || answers.unidadeResponsavel || '') : (answers.aprovadorCustoSetor ? String(answers.aprovadorCustoSetor) : undefined),
-    aprovadorCustoEmail: externa ? String(answers.solicitanteEmail || sessao.email) : (answers.aprovadorCustoEmail ? String(answers.aprovadorCustoEmail) : undefined),
+    aprovadorCustoNome: ccDireto || externa ? String(answers.centroCustosAutorizadoPor || answers.aprovadorCustoNome || '') : (answers.aprovadorCustoNome ? String(answers.aprovadorCustoNome) : undefined),
+    aprovadorCustoSetor: ccDireto || externa ? String(answers.instituicaoCoorganizadora || answers.unidadeResponsavel || '') : (answers.aprovadorCustoSetor ? String(answers.aprovadorCustoSetor) : undefined),
+    aprovadorCustoEmail: ccDireto || externa ? String(answers.solicitanteEmail || sessao.email) : (answers.aprovadorCustoEmail ? String(answers.aprovadorCustoEmail) : undefined),
     nivelAtencao: att.nivelAtencaoPadrao,
     janelaAntes: att.janelaAntesPadrao,
     janelaDepois: att.janelaDepoisPadrao,
@@ -239,6 +241,12 @@ export function montarSolicitacao(answers: IntakeAnswers, sessao: Pessoa, protoc
 }
 
 export function validarEnvio(sol: Solicitacao): string | null {
+  if (unidadeAcademica(sol.unidadeResponsavel || sol.unidade)) return null
+  if (exigeCcDiretoNasRespostas({ unidadeResponsavel: sol.unidadeResponsavel || sol.unidade })) {
+    if (!sol.centroCusto?.trim()) return 'Informe o número e descritivo do Centro de Custos.'
+    if (!sol.aprovadorCustoNome?.trim()) return 'Informe quem autorizou o Centro de Custos.'
+    return null
+  }
   if (solicitanteInformaCentroCusto(sol.tipo) && !sol.ehFormatura) {
     return validarCentroCustoSolicitante(sol)
   }

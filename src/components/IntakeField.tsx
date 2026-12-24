@@ -1,4 +1,4 @@
-import { LOCAIS_POA, LOCAIS_SL, TIPOS_PARTICIPACAO, type IntakeField as Campo } from '../config/intakeSchema'
+import { LOCAIS_POA, LOCAIS_SL, PROMOCAO_DESCRITIVOS, TIPOS_PARTICIPACAO, type IntakeField as Campo } from '../config/intakeSchema'
 import { localPorValorFormulario } from '../data/locaisInfo'
 import { PreviaLocal } from './PreviaLocal'
 import { linhasCorpoDocente, linhasFornecedores, linhasProgramacao } from '../lib/intakeFlow'
@@ -210,6 +210,9 @@ export function IntakeField({
         />
       )}
       {field.help && <span className="help">{field.help}</span>}
+      {field.id === 'promocao' && value && PROMOCAO_DESCRITIVOS[String(value)] && (
+        <span className="help" data-testid="promocao-descritivo">{PROMOCAO_DESCRITIVOS[String(value)]}</span>
+      )}
     </div>
   )
 }

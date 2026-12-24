@@ -23,6 +23,20 @@ export function supabasePublicKey(): string | undefined {
   return import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY
 }
 
+function completarReservas(lista: Solicitacao[]): Solicitacao[] {
+  const usados = new Set(lista.map((item) => item.reservaId).filter((id): id is string => Boolean(id)))
+  const numeros = lista.map((item) => Number(item.reservaId)).filter((n) => Number.isFinite(n) && n > 0)
+  let proximo = Math.max(1366, (numeros.length ? Math.max(...numeros) : 1365) + 1)
+  return lista.map((item) => {
+    if (item.reservaId) return item
+    while (usados.has(String(proximo))) proximo += 1
+    const reservaId = String(proximo)
+    usados.add(reservaId)
+    proximo += 1
+    return { ...item, reservaId }
+  })
+}
+
 function load(): AppState {
   if (typeof localStorage === 'undefined') return criarEstadoDemo()
   const raw = localStorage.getItem(KEY)
@@ -41,6 +55,7 @@ function load(): AppState {
     return {
       ...parsed,
       pessoas: parsed.pessoas.map((p) => completarAcesso(p)),
+      solicitacoes: completarReservas(parsed.solicitacoes ?? []),
       modelosInformativo: parsed.modelosInformativo?.length ? parsed.modelosInformativo : MODELOS_PADRAO,
       dataFechamentoBanco: parsed.dataFechamentoBanco || '2027-04-30',
       diasBloqueadosBanco: parsed.diasBloqueadosBanco ?? [],
@@ -125,9 +140,10 @@ export function atualizarModelo(id: string, patch: Partial<ModeloInformativo>) {
 
 export function salvarSolicitacao(sol: Solicitacao) {
   const exists = state.solicitacoes.some((s) => s.id === sol.id)
+  const gravar = sol.reservaId ? sol : { ...sol, reservaId: proximoIdReserva() }
   state = {
     ...state,
-    solicitacoes: exists ? state.solicitacoes.map((s) => (s.id === sol.id ? sol : s)) : [sol, ...state.solicitacoes],
+    solicitacoes: exists ? state.solicitacoes.map((s) => (s.id === sol.id ? gravar : s)) : [gravar, ...state.solicitacoes],
   }
   persist()
 }
@@ -202,4 +218,12 @@ export function atualizarGrandeEvento(solicitacaoId: string, patch: Partial<Cont
 export function proximoProtocolo(): string {
   const n = state.solicitacoes.length + 1
   return `CE-2027-${String(n).padStart(4, '0')}`
+}
+
+export function proximoIdReserva(): string {
+  const numeros = state.solicitacoes
+    .map((item) => Number(item.reservaId))
+    .filter((n) => Number.isFinite(n) && n > 0)
+  const maior = numeros.length ? Math.max(...numeros) : 1365
+  return String(Math.max(maior + 1, 1366))
 }

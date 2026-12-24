@@ -6,6 +6,8 @@ import { exportarRiderPdf } from '../lib/riderPdf'
 import { podeEditarAbaLocal, podeVerLocaisTecnica } from '../lib/visibilidade'
 import { atualizarFichaLocal } from '../services/store'
 import { useAppState, useSessao } from '../hooks/useStore'
+import { SeletorCampus } from '../components/SeletorCampus'
+import { useCampusPreferido } from '../hooks/useCampusPreferido'
 import { CATEGORIAS_RIDER, type AbaLocalTecnica, type CategoriaRider, type FichaLocal, type ItemRiderLocal } from '../types'
 
 const ABAS: { id: AbaLocalTecnica; label: string }[] = [
@@ -22,7 +24,7 @@ export function LocaisTecnicaPage() {
   const state = useAppState()
   const sessao = useSessao()
   const [busca, setBusca] = useState('')
-  const [campus, setCampus] = useState('')
+  const [campus, setCampus] = useCampusPreferido()
   const locais = useMemo(() => locaisParaEquipe(catalogs.locais)
     .filter((l) => l.capacidade >= 30)
     .filter((l) => !campus || l.campus === campus || l.campus === 'Ambos')
@@ -40,11 +42,7 @@ export function LocaisTecnicaPage() {
     <div className="stack" data-testid="locais-tecnica">
       <div className="row">
         <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar local" />
-        <select value={campus} onChange={(e) => setCampus(e.target.value)}>
-          <option value="">Campus</option>
-          <option value="SL">SL</option>
-          <option value="POA">POA</option>
-        </select>
+        <SeletorCampus valor={campus} onChange={setCampus} />
       </div>
       <div className="locais-grid">
         {locais.map((local) => {

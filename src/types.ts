@@ -184,6 +184,8 @@ export interface Pessoa {
   organizaEscala?: boolean
   designadoFormaturas?: boolean
   designadoGrandesEventos?: boolean
+  sexo?: 'M' | 'F'
+  minDomingosFolgaMes?: number
 }
 
 export interface HistoricoItem {

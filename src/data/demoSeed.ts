@@ -205,7 +205,8 @@ export function criarEstadoDemo(): AppState {
       id: 'sol-16', protocolo: 'CE-2027-0016', status: 'em_triagem', tipo: 'Acadêmico',
       nomeEvento: 'Mesa redonda de Pesquisa 2027', data: '2027-08-18', campus: 'SL',
       localNome: 'Sala CONSUN', publicoEstimado: 36, horaInicio: '18:00', horaFim: '20:00',
-      cursoArea: 'Administração',
+      cursoArea: 'Administração', unidade: 'DGRAD', unidadeResponsavel: 'DGRAD - Diretoria Acadêmica de Graduação',
+      reservaId: '1366', centroCusto: '',
     }),
     base({
       id: 'sol-17', protocolo: 'CE-2027-0017', status: 'confirmado', tipo: 'Institucional',
@@ -248,6 +249,15 @@ export function criarEstadoDemo(): AppState {
 
   const pessoas = equipeCatalogo.map((p) => completarAcesso({ ...p, horarioPadrao: horarioDemo(p) }))
   const escala = montarEscalaDemo(pessoas)
+  let proximoReserva = 1366
+  const usados = new Set(solicitacoes.map((item) => item.reservaId).filter(Boolean))
+  for (const item of solicitacoes) {
+    if (item.reservaId) continue
+    while (usados.has(String(proximoReserva))) proximoReserva += 1
+    item.reservaId = String(proximoReserva)
+    usados.add(item.reservaId)
+    proximoReserva += 1
+  }
 
   return {
     pessoas,
@@ -379,7 +389,7 @@ function montarEscalaDemo(pessoas: Pessoa[]): EscalaDia[] {
         localNome: status === 'trabalho' ? (p.campus === 'POA' ? 'Campus POA' : 'Campus SL') : undefined,
         reservaIds: p.apelido === 'Kelly' && data === '2027-08-18' ? ['1398'] : [],
         abrirLocal: p.apelido === 'Rafael' && data === '2027-08-19',
-        horarioDiferenciado: p.apelido === 'Jonas' && data === '2027-08-18',
+        horarioDiferenciado: (p.apelido === 'Jonas' && data === '2027-08-18') || (p.apelido === 'Rafael' && data === '2027-08-19'),
         freelancer: false,
         campus: p.campus === 'POA' ? 'POA' : 'SL',
         eventoIds: [],

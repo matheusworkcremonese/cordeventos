@@ -1,4 +1,5 @@
 import { tipoPorNome } from '../data/catalogs'
+import { eventoAcademicoSemCc, unidadeAcademica } from './centroCustoUnidade'
 import type { AprovacaoTipo, Solicitacao, StatusFluxo, TipoEvento } from '../types'
 
 export function regraAprovacao(tipoNome: string): AprovacaoTipo {
@@ -32,6 +33,12 @@ export function defaultsAtencao(tipoNome: string, ehFormatura = false): Pick<Tip
 
 export function proximoStatusAposTriagem(tipoNome: string, ehFormatura = false): StatusFluxo {
   return exigeGestaoAcademica(tipoNome) || ehFormatura ? 'aguardando_gestao_academica' : 'aguardando_produtor'
+}
+
+export function eventoSegueGestaoAcademica(s: Pick<Solicitacao, 'tipo' | 'ehFormatura' | 'unidade' | 'unidadeResponsavel' | 'centroCusto'>): boolean {
+  if (s.centroCusto?.trim()) return false
+  if (unidadeAcademica(s.unidadeResponsavel || s.unidade) || eventoAcademicoSemCc(s)) return true
+  return exigeGestaoAcademicaEvento(s)
 }
 
 export function validarCentroCustoSolicitante(s: Pick<Solicitacao, 'tipo' | 'centroCusto' | 'aprovadorCustoNome' | 'aprovadorCustoEmail'>): string | null {
