@@ -2,7 +2,7 @@ import { criarEstadoDemo } from '../data/demoSeed'
 import { completarAcesso } from '../lib/acesso'
 import { desligarPessoa, encerrarFerias, iniciarFerias, pessoaEfetiva } from '../lib/acessosEquipe'
 import { MODELOS_PADRAO } from '../lib/informativos'
-import type { AppState, ModeloInformativo, Pessoa, PortaEntrada, Solicitacao } from '../types'
+import type { AppState, ModeloInformativo, Pessoa, Solicitacao } from '../types'
 
 const KEY = 'cordeventos-v2-state-v4'
 
@@ -40,7 +40,7 @@ function load(): AppState {
       modelosInformativo: parsed.modelosInformativo?.length ? parsed.modelosInformativo : MODELOS_PADRAO,
       dataFechamentoBanco: parsed.dataFechamentoBanco || '2027-04-30',
       diasBloqueadosBanco: parsed.diasBloqueadosBanco ?? [],
-      portaEntrada: parsed.portaEntrada ?? 'equipe',
+      portaEntrada: 'equipe',
     }
   } catch {
     return criarEstadoDemo()
@@ -71,11 +71,6 @@ export function resetDemo() {
 
 export function setSessao(id: string) {
   state = { ...state, sessaoId: id, portaEntrada: 'equipe' }
-  persist()
-}
-
-export function setPortaEntrada(porta: PortaEntrada) {
-  state = { ...state, portaEntrada: porta }
   persist()
 }
 

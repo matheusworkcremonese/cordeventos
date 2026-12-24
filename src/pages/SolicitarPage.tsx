@@ -51,6 +51,16 @@ export function SolicitarPage() {
   }, [answers])
 
   useEffect(() => {
+    if (sessao.papel !== 'solicitante') return
+    setAnswers((prev) => {
+      const nome = prev.solicitanteNome || sessao.nome
+      const email = prev.solicitanteEmail || sessao.email
+      if (nome === prev.solicitanteNome && email === prev.solicitanteEmail) return prev
+      return { ...prev, solicitanteNome: nome, solicitanteEmail: email }
+    })
+  }, [sessao.papel, sessao.nome, sessao.email])
+
+  useEffect(() => {
     if (!etapas.includes(step)) setStep(etapas[etapas.length - 1] ?? 1)
   }, [etapas, step])
 

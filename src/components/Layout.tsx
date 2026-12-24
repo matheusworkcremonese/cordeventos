@@ -1,17 +1,17 @@
-import { NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { useEffect } from 'react'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { PAPEL_LABEL } from '../types'
 import { navDaPessoa, podeAcessarRota, rotuloDemo } from '../lib/acesso'
 import { PORTA_EXTERNO, PORTA_SETOR } from '../lib/acessosEquipe'
-import { resetDemo, setPortaEntrada, setSessao } from '../services/store'
+import { resetDemo, setSessao } from '../services/store'
 import { useAppState, useSessao } from '../hooks/useStore'
 import { isDemoMode } from '../services/store'
 import { assetUrl } from '../lib/assets'
-import { PortaSolicitante } from './PortaSolicitante'
 
 const TITLES: Record<string, string> = {
+  '/': 'Início',
   '/inicio': 'Início',
-  '/solicitar': 'Solicitar',
-  '/meus-pedidos': 'Meus pedidos',
+  '/equipe/solicitar': 'Solicitar',
   '/fila': 'Fila / Fluxo',
   '/agenda': 'Agenda',
   '/escala': 'Escala',
@@ -34,21 +34,21 @@ export function Layout() {
   const state = useAppState()
   const location = useLocation()
   const navigate = useNavigate()
-  const nav = navDaPessoa(sessao)
+  const nav = navDaPessoa(sessao.papel === 'solicitante' ? state.pessoas.find((p) => p.id === 'eq-adriano') ?? sessao : sessao)
   const title = TITLES[location.pathname] ?? 'CordEventos'
-  const liberado = podeAcessarRota(sessao, location.pathname)
+  const pessoaTela = sessao.papel === 'solicitante' ? (state.pessoas.find((p) => p.id === 'eq-adriano') ?? sessao) : sessao
+  const liberado = podeAcessarRota(pessoaTela, location.pathname)
 
-  if (state.portaEntrada === 'externo') return <Navigate to="/externo" replace />
-  if (state.portaEntrada === 'setor') return <Navigate to="/agenda-setores" replace />
+  useEffect(() => {
+    if (sessao.papel === 'solicitante') setSessao('eq-adriano')
+  }, [sessao.papel])
 
   function trocarPerfil(id: string) {
     if (id === PORTA_EXTERNO) {
-      setPortaEntrada('externo')
       navigate('/externo')
       return
     }
     if (id === PORTA_SETOR) {
-      setPortaEntrada('setor')
       navigate('/agenda-setores')
       return
     }
@@ -64,21 +64,6 @@ export function Layout() {
     }
   }
 
-  if (sessao.papel === 'solicitante') {
-    if (location.pathname === '/' || location.pathname === '/inicio') return <Navigate to="/solicitar" replace />
-    return (
-      <PortaSolicitante>
-        {liberado ? <Outlet /> : (
-          <div className="card stack" data-testid="acesso-bloqueado">
-            <h2>Acesso não liberado</h2>
-            <p>Esta área é da equipe de Eventos. Use Solicitar ou Meus pedidos.</p>
-            <button className="btn" type="button" onClick={() => navigate('/solicitar')}>Voltar à solicitação</button>
-          </div>
-        )}
-      </PortaSolicitante>
-    )
-  }
-
   return (
     <div className="app-shell">
       <aside className="sidebar">
@@ -88,7 +73,7 @@ export function Layout() {
         </div>
         <nav className="nav">
           {nav.map((item) => (
-            <NavLink key={item.to} to={item.to} className={({ isActive }) => (isActive ? 'active' : '')}>
+            <NavLink key={item.to} to={item.to} end={item.to === '/inicio'} className={({ isActive }) => (isActive ? 'active' : '')}>
               {item.label}
             </NavLink>
           ))}
@@ -112,13 +97,13 @@ export function Layout() {
         <header className="topbar">
           <div>
             <h1>{title}</h1>
-            <div className="muted">{sessao.apelido} · {PAPEL_LABEL[sessao.papel]}</div>
+            <div className="muted">{pessoaTela.apelido} · {PAPEL_LABEL[pessoaTela.papel]}</div>
           </div>
           <div className="session-switch">
             <label className="muted" htmlFor="perfil-demo">Ver como</label>
             <select
               id="perfil-demo"
-              value={sessao.id}
+              value={pessoaTela.id}
               onChange={(e) => trocarPerfil(e.target.value)}
             >
               {isDemoMode() && (

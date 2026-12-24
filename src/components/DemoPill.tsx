@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { PORTA_EXTERNO, PORTA_SETOR } from '../lib/acessosEquipe'
-import { isDemoMode, resetDemo, setPortaEntrada, setSessao } from '../services/store'
+import { telaDaRota } from '../lib/rotasPorta'
+import { isDemoMode, resetDemo, setSessao } from '../services/store'
 import { useAppState } from '../hooks/useStore'
 
 const OPCOES = [
@@ -15,24 +16,26 @@ const OPCOES = [
 
 export function DemoPill() {
   const state = useAppState()
+  const location = useLocation()
   const navigate = useNavigate()
   const [aberto, setAberto] = useState(false)
   if (!isDemoMode()) return null
 
-  const valor = state.portaEntrada === 'externo'
+  const tela = telaDaRota(location.pathname)
+  const valor = tela === 'externo'
     ? PORTA_EXTERNO
-    : state.portaEntrada === 'setor'
+    : tela === 'agenda-setores'
       ? PORTA_SETOR
-      : state.sessaoId
+      : tela === 'solicitar' || tela === 'meus-pedidos'
+        ? 'eq-sol'
+        : state.sessaoId
 
   function trocar(id: string) {
     if (id === PORTA_EXTERNO) {
-      setPortaEntrada('externo')
       navigate('/externo')
       return
     }
     if (id === PORTA_SETOR) {
-      setPortaEntrada('setor')
       navigate('/agenda-setores')
       return
     }

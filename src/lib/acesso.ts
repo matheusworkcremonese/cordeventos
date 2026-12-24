@@ -38,7 +38,8 @@ export function podeAcessarRota(pessoa: Pessoa, pathname: string): boolean {
   if (pathname.startsWith('/externo') || pathname.startsWith('/agenda-setores')) return true
   if (pessoa.statusAcesso === 'ferias' || pessoa.statusAcesso === 'desligado') return false
   if (pathname.startsWith('/inicio')) return pessoa.papel !== 'solicitante'
-  if (pathname.startsWith('/meus-pedidos')) return guiasDaPessoa(pessoa).includes('solicitar')
+  if (pathname.startsWith('/equipe/solicitar')) return guiasDaPessoa(pessoa).includes('solicitar')
+  if (pathname.startsWith('/solicitar') || pathname.startsWith('/meus-pedidos')) return true
   const guia = GUIAS_APP.find((g) => pathname.startsWith(g.rota))
   if (!guia) return true
   return guiasDaPessoa(pessoa).includes(guia.id)
@@ -52,7 +53,10 @@ export function navDaPessoa(pessoa: Pessoa): { to: string; label: string }[] {
       { to: '/meus-pedidos', label: 'Meus pedidos' },
     ]
   }
-  const items = GUIAS_APP.filter((g) => guias.includes(g.id)).map((g) => ({ to: g.rota, label: g.label }))
+  const items = GUIAS_APP.filter((g) => guias.includes(g.id)).map((g) => ({
+    to: g.id === 'solicitar' ? '/equipe/solicitar' : g.rota,
+    label: g.label,
+  }))
   return [{ to: '/inicio', label: 'Início' }, ...items]
 }
 
