@@ -3,7 +3,6 @@ import { criarEstadoDemo } from '../src/data/demoSeed'
 import { riderExemplo } from '../src/data/locaisInfo'
 import { navDaPessoa } from '../src/lib/acesso'
 import {
-  HOJE_ESCALA,
   filtrarMinhaEscala,
   jornadaPelosEventos,
 } from '../src/lib/escalaHorario'
@@ -88,7 +87,6 @@ describe('filtros da escala, menu e novo evento', () => {
     const equipe = state.pessoas.filter((p) => ['produtor', 'tecnico', 'coordenador'].includes(p.papel))
     expect(filtrarMinhaEscala(equipe, 'eq-16', true).map((p) => p.id)).toEqual(['eq-16'])
     expect(filtrarMinhaEscala(equipe, 'eq-16', false).length).toBe(equipe.length)
-    expect(HOJE_ESCALA).toBe('2027-08-18')
 
     const adriano = state.pessoas.find((p) => p.id === 'eq-adriano')!
     const matheus = state.pessoas.find((p) => p.id === 'eq-16')!

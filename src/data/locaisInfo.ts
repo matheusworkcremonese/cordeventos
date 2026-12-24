@@ -3,6 +3,16 @@ import { localPorNome } from './catalogs'
 import type { CategoriaRider, FichaLocal, ItemRiderLocal, Local } from '../types'
 import { CATEGORIAS_RIDER } from '../types'
 
+export function localComFicha(local: Local, fichas: FichaLocal[] | undefined): Local {
+  const ficha = fichas?.find((item) => item.localId === local.id)
+  if (!ficha) return local
+  return {
+    ...local,
+    fotoUrl: ficha.fotoUrl || local.fotoUrl,
+    descricao: ficha.descricao || local.descricao,
+  }
+}
+
 export interface InfoLocal {
   descricao: string
   recursos: string

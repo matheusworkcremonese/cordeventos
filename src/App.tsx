@@ -6,6 +6,8 @@ import { AgendaPage } from './pages/AgendaPage'
 import { AgendaSetoresPage } from './pages/AgendaSetoresPage'
 import { CadastrosPage } from './pages/CadastrosPage'
 import { EscalaPage } from './pages/EscalaPage'
+import { EventoPage } from './pages/EventoPage'
+import { NovoEventoPage } from './pages/NovoEventoPage'
 import { ExternoPage } from './pages/ExternoPage'
 import { FilaPage } from './pages/FilaPage'
 import { FormaturasPage } from './pages/FormaturasPage'
@@ -26,6 +28,8 @@ export default function App() {
       <Route element={<Layout />}>
         <Route path="/" element={<Navigate to="/inicio" replace />} />
         <Route path="/inicio" element={<InicioPage />} />
+        <Route path="/novo-evento" element={<NovoEventoPage />} />
+        <Route path="/evento/:id" element={<EventoPage />} />
         <Route path="/equipe/solicitar" element={<SolicitarPage />} />
         <Route path="/fila" element={<FilaPage />} />
         <Route path="/agenda" element={<AgendaPage />} />

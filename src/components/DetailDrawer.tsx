@@ -10,8 +10,12 @@ import { sugerirEquipeExecucao } from '../lib/scheduleSuggestion'
 import { alertasDoEvento } from '../services/alerts'
 import { detectarConflitosSala } from '../lib/conflicts'
 import { MODELOS_PADRAO, montarInformativo } from '../lib/informativos'
+import { useNavigate } from 'react-router-dom'
+import { DiasEventoEditor, separarDias } from './DiasEventoEditor'
+import { diasDoEvento, removerSubatividade } from '../lib/diasEvento'
 
-export function DetailDrawer({ item, onClose }: { item: Solicitacao; onClose: () => void }) {
+export function DetailDrawer({ item, onClose, pagina = false }: { item: Solicitacao; onClose: () => void; pagina?: boolean }) {
+  const navigate = useNavigate()
   const sessao = useSessao()
   const state = useAppState()
   const atual = state.solicitacoes.find((s) => s.id === item.id) ?? item
@@ -85,12 +89,17 @@ export function DetailDrawer({ item, onClose }: { item: Solicitacao; onClose: ()
 
   return (
     <>
-      <div className="drawer-backdrop" onClick={onClose} />
-      <aside className="drawer" role="dialog" aria-label="Detalhe do evento">
+      {!pagina && <div className="drawer-backdrop" onClick={onClose} />}
+      <aside className={pagina ? 'card stack evento-pagina' : 'drawer'} role="dialog" aria-label="Detalhe do evento">
         <div className="row" style={{ justifyContent: 'space-between' }}>
           <span className="badge">{atual.protocolo}</span>
-          <button className="btn ghost" type="button" onClick={onClose}>Fechar</button>
+          <button className="btn ghost" type="button" onClick={onClose}>{pagina ? 'Voltar' : 'Fechar'}</button>
         </div>
+        {!pagina && (
+          <div className="acoes-pagina">
+            <button className="btn secondary" type="button" data-testid="abrir-tela-cheia" onClick={() => navigate(`/evento/${atual.id}`)}>Abrir em tela cheia</button>
+          </div>
+        )}
         <h2>{atual.nomeEvento}</h2>
         <p className="muted">{STATUS_LABEL[atual.status]} · {atual.tipo}{atual.ehFormatura ? ' · Formatura' : ''} · {atual.campus} · {formatDateBR(atual.data)}</p>
         {atual.status === 'aguardando_produtor' && <span className="badge orange">Aguardando Produtor(a)</span>}
@@ -132,6 +141,19 @@ export function DetailDrawer({ item, onClose }: { item: Solicitacao; onClose: ()
                 <label><input type="checkbox" checked={Boolean(atual.temInscricao)} onChange={(e) => atualizarSolicitacao(atual.id, { temInscricao: e.target.checked })} /> Evento com inscrição</label>
                 <label><input type="checkbox" checked={Boolean(atual.precisaLimpeza)} onChange={(e) => atualizarSolicitacao(atual.id, { precisaLimpeza: e.target.checked })} /> Precisa de limpeza</label>
                 <label><input type="checkbox" checked={Boolean(atual.precisaMobiliario)} onChange={(e) => atualizarSolicitacao(atual.id, { precisaMobiliario: e.target.checked })} /> Precisa de movimentação de mobiliário</label>
+                <DiasEventoEditor
+                  dias={diasDoEvento(atual)}
+                  onChange={(dias) => {
+                    const { principal, extras } = separarDias(dias)
+                    atualizarSolicitacao(atual.id, {
+                      data: principal.data,
+                      horaInicio: principal.horaInicio,
+                      horaFim: principal.horaFim,
+                      horarioObservacao: principal.observacao || undefined,
+                      diasExtras: extras,
+                    })
+                  }}
+                />
                 <div className="grid-2">
                   <div className="field"><label>Nº Controle</label><input value={atual.controleNumero ?? ''} onChange={(e) => atualizarSolicitacao(atual.id, { controleNumero: e.target.value })} /></div>
                   <div className="field"><label>ID da reserva</label><input value={atual.reservaId ?? ''} onChange={(e) => atualizarSolicitacao(atual.id, { reservaId: e.target.value })} /></div>
@@ -160,6 +182,7 @@ export function DetailDrawer({ item, onClose }: { item: Solicitacao; onClose: ()
                     <div className="suggest" key={s.id}>
                       <strong>{s.tipo} · {formatDateBR(s.data)}</strong>
                       <div className="motivo">{s.horaInicio || 'sem horário'}{s.horaFim ? `–${s.horaFim}` : ''} · {s.localNome || atual.localNome}</div>
+                      <button className="btn secondary" type="button" data-testid={`remover-sub-${s.id}`} onClick={() => atualizarSolicitacao(atual.id, { subatividades: removerSubatividade(atual.subatividades, s.id) })}>Remover</button>
                     </div>
                   ))}
                   <div className="grid-2">

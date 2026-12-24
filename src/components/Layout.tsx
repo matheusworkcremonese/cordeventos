@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { PAPEL_LABEL } from '../types'
 import { navDaPessoa, podeAcessarRota, rotuloDemo } from '../lib/acesso'
@@ -8,11 +8,11 @@ import { useAppState, useSessao } from '../hooks/useStore'
 import { isDemoMode } from '../services/store'
 import { assetUrl } from '../lib/assets'
 import { podeCriarEventoDireto } from '../lib/visibilidade'
-import { NovoEventoModal } from './NovoEventoModal'
 
 const TITLES: Record<string, string> = {
   '/': 'Início',
   '/inicio': 'Início',
+  '/novo-evento': 'Novo Evento',
   '/equipe/solicitar': 'Solicitar',
   '/fila': 'Fila / Fluxo',
   '/agenda': 'Agenda',
@@ -40,10 +40,9 @@ export function Layout() {
   const location = useLocation()
   const navigate = useNavigate()
   const nav = navDaPessoa(sessao.papel === 'solicitante' ? state.pessoas.find((p) => p.id === 'eq-adriano') ?? sessao : sessao)
-  const title = TITLES[location.pathname] ?? (location.pathname.startsWith('/locais/') ? 'Locais / Técnica' : 'CordEventos')
+  const title = TITLES[location.pathname] ?? (location.pathname.startsWith('/locais/') ? 'Locais / Técnica' : location.pathname.startsWith('/evento/') ? 'Evento' : 'CordEventos')
   const pessoaTela = sessao.papel === 'solicitante' ? (state.pessoas.find((p) => p.id === 'eq-adriano') ?? sessao) : sessao
   const liberado = podeAcessarRota(pessoaTela, location.pathname)
-  const [novoEvento, setNovoEvento] = useState(false)
   const podeNovoEvento = podeCriarEventoDireto(pessoaTela)
 
   useEffect(() => {
@@ -85,7 +84,7 @@ export function Layout() {
                 {item.label}
               </NavLink>
               {indice === 0 && podeNovoEvento && (
-                <button className="nav-acao" type="button" data-testid="nav-novo-evento" onClick={() => setNovoEvento(true)}>+ Novo Evento</button>
+                <button className="nav-acao" type="button" data-testid="nav-novo-evento" onClick={() => navigate('/novo-evento')}>+ Novo Evento</button>
               )}
             </span>
           ))}
@@ -106,7 +105,7 @@ export function Layout() {
             <span key={item.to}>
               <NavLink to={item.to}>{item.label}</NavLink>
               {indice === 0 && podeNovoEvento && (
-                <button className="nav-acao" type="button" onClick={() => setNovoEvento(true)}>+ Novo Evento</button>
+                <button className="nav-acao" type="button" onClick={() => navigate('/novo-evento')}>+ Novo Evento</button>
               )}
             </span>
           ))}
@@ -151,7 +150,6 @@ export function Layout() {
           )}
         </div>
       </div>
-      {novoEvento && <NovoEventoModal onClose={() => setNovoEvento(false)} />}
     </div>
   )
 }

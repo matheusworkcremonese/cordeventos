@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { EscalaDiaModal } from '../components/EscalaDiaModal'
 import { HorarioPadraoEditor } from '../components/HorarioPadraoEditor'
 import { addDays, formatDateBR, startOfWeekMonday, weekdayShort } from '../lib/dates'
@@ -16,11 +16,14 @@ import {
 } from '../lib/jornada'
 import { podeGerirEscala } from '../lib/permissions'
 import { resumoCargaPessoa, sugerirEquipeExecucao } from '../lib/scheduleSuggestion'
-import { HOJE_ESCALA, filtrarMinhaEscala, folgasPadraoSemana, preencherSemanaColaborador } from '../lib/escalaHorario'
+import { dataHojeLocal, filtrarMinhaEscala, folgasPadraoSemana, preencherSemanaColaborador, rotuloBlocosHorario } from '../lib/escalaHorario'
+import { eventoNoCampus, pessoaNoCampus } from '../lib/campusPreferencia'
+import { SeletorCampus } from '../components/SeletorCampus'
+import { useCampusPreferido } from '../hooks/useCampusPreferido'
 import { AVISO_BH_TOTVS, podeVerBh, rotuloCodigoEscala } from '../lib/visibilidade'
 import { atualizarSolicitacao, upsertEscala } from '../services/store'
 import { useAppState, useSessao } from '../hooks/useStore'
-import { CODIGO_ESCALA_LABEL, type Campus, type Pessoa, type Solicitacao } from '../types'
+import { CODIGO_ESCALA_LABEL, type Pessoa, type Solicitacao } from '../types'
 
 type VistaEscala = 'semanal' | 'dia'
 
@@ -29,19 +32,22 @@ export function EscalaPage() {
   const sessao = useSessao()
   const [cursor, setCursor] = useState('2027-08-18')
   const [vista, setVista] = useState<VistaEscala>('semanal')
-  const [campus, setCampus] = useState<Campus | ''>('')
-  const [campusDia, setCampusDia] = useState<'SL' | 'POA'>('SL')
+  const [campus, setCampus] = useCampusPreferido()
+  const [campusDia, setCampusDia] = useState<'SL' | 'POA'>(sessao.campus === 'POA' ? 'POA' : 'SL')
   const [eventoId, setEventoId] = useState('sol-12')
   const [celula, setCelula] = useState<{ pessoa: Pessoa; data: string } | null>(null)
   const [editando, setEditando] = useState<Pessoa | null>(null)
   const [semanaPessoa, setSemanaPessoa] = useState<Pessoa | null>(null)
   const [somenteMinha, setSomenteMinha] = useState(false)
+  useEffect(() => {
+    if (campus === 'SL' || campus === 'POA') setCampusDia(campus)
+  }, [campus])
   const verBh = podeVerBh(sessao)
   const semana = startOfWeekMonday(cursor)
   const dias = Array.from({ length: 7 }, (_, i) => addDays(semana, i))
   const equipe = filtrarMinhaEscala(
     state.pessoas.filter((p) => ['produtor', 'tecnico', 'responsavel_escala', 'coordenador'].includes(p.papel))
-      .filter((p) => !campus || p.campus === campus || p.campus === 'Ambos'),
+      .filter((p) => pessoaNoCampus(p, campus)),
     sessao.id,
     somenteMinha,
   )
@@ -51,7 +57,8 @@ export function EscalaPage() {
     sessao.id,
     somenteMinha,
   )
-  const evento = state.solicitacoes.find((s) => s.id === eventoId) ?? state.solicitacoes.find((s) => s.data === cursor)
+  const eventosCampus = state.solicitacoes.filter((s) => eventoNoCampus(s, campus))
+  const evento = eventosCampus.find((s) => s.id === eventoId) ?? eventosCampus.find((s) => s.data === cursor) ?? eventosCampus[0]
   const sugestoes = useMemo(() => {
     if (!evento) return []
     return sugerirEquipeExecucao({ evento, pessoas: state.pessoas, eventos: state.solicitacoes, escala: state.escala })
@@ -67,7 +74,7 @@ export function EscalaPage() {
       return true
     })
   }, [sugestoes])
-  const eventosSemana = dias.flatMap((d) => eventosDoDia(d, state.solicitacoes).map((e) => ({ ...e, dia: d })))
+  const eventosSemana = dias.flatMap((d) => eventosDoDia(d, eventosCampus).map((e) => ({ ...e, dia: d })))
   const semCobertura = eventosSemana.filter((e) => {
     const pai = state.solicitacoes.find((s) => s.id === idEventoPai(e.id)) ?? e
     return pai.equipeExecucaoIds.length === 0 && (pai.status === 'confirmado' || pai.status === 'produtor_definido')
@@ -87,14 +94,11 @@ export function EscalaPage() {
         <button className={`btn ${vista === 'semanal' ? '' : 'secondary'}`} type="button" onClick={() => setVista('semanal')}>Semanal</button>
         <button className={`btn ${vista === 'dia' ? '' : 'secondary'}`} type="button" data-testid="vista-dia-campus" onClick={() => setVista('dia')}>Dia × Campus</button>
         <input type="date" value={cursor} onChange={(e) => setCursor(e.target.value)} />
-        <button className="btn secondary" type="button" data-testid="escala-hoje" onClick={() => setCursor(HOJE_ESCALA)}>Hoje</button>
+        <button className="btn secondary" type="button" data-testid="escala-hoje" onClick={() => setCursor(dataHojeLocal())}>Hoje</button>
+        <button className="btn secondary" type="button" data-testid="escala-semana-demo" onClick={() => setCursor('2027-08-18')}>Semana demo</button>
         <button className={`btn ${somenteMinha ? '' : 'secondary'}`} type="button" data-testid="minha-escala" onClick={() => setSomenteMinha((v) => !v)}>Minha escala</button>
         <span className="muted">Semana de {formatDateBR(semana)}</span>
-        <select value={campus} onChange={(e) => setCampus(e.target.value as Campus | '')}>
-          <option value="">Campus</option>
-          <option value="SL">SL</option>
-          <option value="POA">POA</option>
-        </select>
+        <SeletorCampus valor={campus} onChange={setCampus} />
         <button className="btn secondary" type="button" data-testid="proxima-semana" onClick={() => setCursor(proximaSemana)}>
           Próxima semana (escala da semana anterior) · {semResponsavelProxima.length} sem responsável
         </button>
@@ -138,7 +142,7 @@ export function EscalaPage() {
                         onClick={() => setCelula({ pessoa: p, data: d })}
                       >
                         <strong>{reg.codigo ? rotuloCodigoEscala(reg.codigo, verBh, CODIGO_ESCALA_LABEL[reg.codigo]) : rotuloStatus(status, verBh)}</strong>
-                        {status === 'trabalho' && <span className={`${reg.abrirLocal ? 'abrir-local' : 'muted'} ${reg.horarioDiferenciado ? 'horario-diff' : ''}`}>{reg.turno} · {reg.entrada1}</span>}
+                        {status === 'trabalho' && <span className={`${reg.abrirLocal ? 'abrir-local' : 'muted'} ${reg.horarioDiferenciado ? 'horario-diff' : ''}`} data-testid="blocos-horario">{rotuloBlocosHorario(reg)}</span>}
                         {reg.freelancer && <span className="badge roxo">Freelancer</span>}
                         {verBh && <span className={carga.includes('Carga alta') ? 'carga-chip alta' : 'carga-chip'}>{formatHorasPlanilha(metricas.horasAMaisMin)}</span>}
                       </button>
@@ -251,14 +255,14 @@ export function EscalaPage() {
       <div className="card stack">
         <h2>Quem toca o evento no dia</h2>
         <select value={evento?.id ?? ''} onChange={(e) => setEventoId(e.target.value)}>
-          {state.solicitacoes.filter((s) => s.status === 'confirmado' || s.status === 'produtor_definido').map((s) => (
+          {state.solicitacoes.filter((s) => (s.status === 'confirmado' || s.status === 'produtor_definido') && eventoNoCampus(s, campus)).map((s) => (
             <option key={s.id} value={s.id}>{formatDateBR(s.data)} · {s.nomeEvento}</option>
           ))}
         </select>
         {evento && <SugestaoBox evento={evento} sugestoes={sugestoesVisiveis} gestor={gestor} verBh={verBh} sessaoNome={sessao.nome} sessaoId={sessao.id} />}
       </div>
 
-      {celula && <EscalaDiaModal pessoa={celula.pessoa} data={celula.data} gestor={gestor} verBh={verBh} onClose={() => setCelula(null)} />}
+      {celula && <EscalaDiaModal pessoa={celula.pessoa} data={celula.data} gestor={gestor} verBh={verBh} campusFiltro={campus} onClose={() => setCelula(null)} />}
       {semanaPessoa && (
         <PreencherSemanaModal
           pessoa={semanaPessoa}

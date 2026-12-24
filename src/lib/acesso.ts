@@ -68,6 +68,8 @@ export function podeAcessarRota(pessoa: Pessoa, pathname: string): boolean {
   if (pathname.startsWith('/externo') || pathname.startsWith('/agenda-setores')) return true
   if (pessoa.statusAcesso === 'ferias' || pessoa.statusAcesso === 'desligado') return false
   if (pathname.startsWith('/inicio')) return pessoa.papel !== 'solicitante'
+  if (pathname.startsWith('/novo-evento')) return pessoa.papel !== 'solicitante' && pessoa.papel !== 'tecnico'
+  if (pathname.startsWith('/evento/')) return pessoa.papel !== 'solicitante'
   if (pathname.startsWith('/equipe/solicitar')) return guiasDaPessoa(pessoa).includes('solicitar')
   if (pathname.startsWith('/solicitar') || pathname.startsWith('/meus-pedidos')) return true
   if (pathname.startsWith('/locais')) return podeVerLocaisTecnica(pessoa)

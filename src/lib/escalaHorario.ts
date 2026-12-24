@@ -2,7 +2,19 @@ import { addDays, minutesToTime, timeToMinutes } from './dates'
 import { horarioDoDia, presencaMin, registroEfetivo, saidaFinal, totalDescansoMin } from './jornada'
 import type { EscalaDia, Pessoa } from '../types'
 
-export const HOJE_ESCALA = '2027-08-18'
+export function dataHojeLocal(agora = new Date()): string {
+  const ano = agora.getFullYear()
+  const mes = String(agora.getMonth() + 1).padStart(2, '0')
+  const dia = String(agora.getDate()).padStart(2, '0')
+  return `${ano}-${mes}-${dia}`
+}
+
+export function rotuloBlocosHorario(reg: { entrada1?: string; saida1?: string; entrada2?: string; saida2?: string; turnoInicio?: string; turnoFim?: string }): string {
+  const entrada1 = reg.entrada1 ?? reg.turnoInicio ?? '—'
+  const saida1 = reg.saida1 ?? '—'
+  if (reg.entrada2 && reg.saida2) return `${entrada1}–${saida1} · ${reg.entrada2}–${reg.saida2}`
+  return `${entrada1}–${reg.saida2 ?? reg.turnoFim ?? saida1}`
+}
 
 export interface EventoHorarioEscala {
   horaInicio: string

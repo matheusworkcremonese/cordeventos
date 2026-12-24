@@ -20,17 +20,19 @@ import { horariosAposEntrada, jornadaPelosEventos } from '../lib/escalaHorario'
 import { AVISO_BH_TOTVS, rotuloCodigoEscala } from '../lib/visibilidade'
 import { atualizarSolicitacao, upsertEscala } from '../services/store'
 import { useAppState } from '../hooks/useStore'
+import { eventoNoCampus, type FiltroCampus } from '../lib/campusPreferencia'
 import { CODIGO_ESCALA_LABEL, type CodigoEscala, type Pessoa, type TurnoEscala } from '../types'
 
 const CODIGOS = Object.entries(CODIGO_ESCALA_LABEL) as [CodigoEscala, string][]
 
 export function EscalaDiaModal({
-  pessoa, data, gestor, verBh = false, onClose,
+  pessoa, data, gestor, verBh = false, campusFiltro = '', onClose,
 }: {
   pessoa: Pessoa
   data: string
   gestor: boolean
   verBh?: boolean
+  campusFiltro?: FiltroCampus
   onClose: () => void
 }) {
   const state = useAppState()
@@ -52,7 +54,7 @@ export function EscalaDiaModal({
   const [alertaEventos, setAlertaEventos] = useState<string | null>(null)
   const [horaExtraEventos, setHoraExtraEventos] = useState(false)
 
-  const eventos = eventosDoDia(data, state.solicitacoes)
+  const eventos = eventosDoDia(data, state.solicitacoes.filter((evento) => eventoNoCampus(evento, campusFiltro)))
   const selecionados = eventos.filter((e) => {
     const pai = state.solicitacoes.find((s) => s.id === idEventoPai(e.id)) ?? e
     return pai.equipeExecucaoIds.includes(atual.id)

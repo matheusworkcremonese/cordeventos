@@ -31,9 +31,12 @@ import {
 } from '../lib/homeLayout'
 import { STATUS_LABEL, type Solicitacao } from '../types'
 import { useAppState, useSessao } from '../hooks/useStore'
-import { NovoEventoModal } from '../components/NovoEventoModal'
 import { podeCriarEventoDireto, podeVerBh, AVISO_BH_TOTVS } from '../lib/visibilidade'
 import { alertasDoEvento } from '../services/alerts'
+import { useNavigate } from 'react-router-dom'
+import { eventoNoCampus } from '../lib/campusPreferencia'
+import { SeletorCampus } from '../components/SeletorCampus'
+import { useCampusPreferido } from '../hooks/useCampusPreferido'
 
 export function InicioPage() {
   const state = useAppState()
@@ -43,7 +46,8 @@ export function InicioPage() {
   const [aberto, setAberto] = useState<Solicitacao | null>(null)
   const [lembretes, setLembretes] = useState<LembreteGestao[]>(() => carregarLembretes(sessao.id))
   const [novoLembrete, setNovoLembrete] = useState('')
-  const [novoEvento, setNovoEvento] = useState(false)
+  const navigate = useNavigate()
+  const [campus, setCampus] = useCampusPreferido()
   const [alertasAbertos, setAlertasAbertos] = useState(false)
   const visiveis = widgetsVisiveis(layout)
 
@@ -59,13 +63,14 @@ export function InicioPage() {
   }
 
   const escala = useMemo(() => minhaEscalaSemana(sessao, state), [sessao, state])
-  const operacao = useMemo(() => eventosOperacao(sessao, state.solicitacoes), [sessao, state.solicitacoes])
-  const produtor = useMemo(() => eventosProdutor(sessao, state.solicitacoes), [sessao, state.solicitacoes])
-  const pendencias = useMemo(() => pendenciasDoProdutor(sessao, state.solicitacoes), [sessao, state.solicitacoes])
-  const fila = useMemo(() => filaAguardandoProdutor(state.solicitacoes), [state.solicitacoes])
-  const semOperacao = useMemo(() => eventosSemOperacaoProximaSemana(state), [state])
-  const alertas = useMemo(() => alertasHome(state), [state])
-  const indicadores = useMemo(() => indicadoresHome(state.solicitacoes), [state.solicitacoes])
+  const solicitacoesCampus = useMemo(() => state.solicitacoes.filter((evento) => eventoNoCampus(evento, campus)), [state.solicitacoes, campus])
+  const operacao = useMemo(() => eventosOperacao(sessao, solicitacoesCampus), [sessao, solicitacoesCampus])
+  const produtor = useMemo(() => eventosProdutor(sessao, solicitacoesCampus), [sessao, solicitacoesCampus])
+  const pendencias = useMemo(() => pendenciasDoProdutor(sessao, solicitacoesCampus), [sessao, solicitacoesCampus])
+  const fila = useMemo(() => filaAguardandoProdutor(solicitacoesCampus), [solicitacoesCampus])
+  const semOperacao = useMemo(() => eventosSemOperacaoProximaSemana({ ...state, solicitacoes: solicitacoesCampus }), [state, solicitacoesCampus])
+  const alertas = useMemo(() => alertasHome({ ...state, solicitacoes: solicitacoesCampus }), [state, solicitacoesCampus])
+  const indicadores = useMemo(() => indicadoresHome(solicitacoesCampus), [solicitacoesCampus])
   const ferias = feriasAtivas(state.pessoas)
 
   return (
@@ -73,10 +78,11 @@ export function InicioPage() {
       <div className="home-topo">
         <p className="muted">Olá, {sessao.apelido}. Estes são os recortes do seu dia.</p>
         <div className="acoes-pagina">
-          {podeCriarEventoDireto(sessao) && <button className="btn" type="button" data-testid="novo-evento" onClick={() => setNovoEvento(true)}>+ Novo Evento</button>}
+          {podeCriarEventoDireto(sessao) && <button className="btn" type="button" data-testid="novo-evento" onClick={() => navigate('/novo-evento')}>+ Novo Evento</button>}
           <button className="btn secondary" type="button" data-testid="personalizar-inicio" onClick={() => setPersonalizar(true)}>
             Personalizar Início
           </button>
+          <SeletorCampus valor={campus} onChange={setCampus} />
         </div>
       </div>
 
@@ -188,7 +194,7 @@ export function InicioPage() {
             )}
             {widget === 'fila_fluxo_produtor' && (
               <ListaEventos
-                itens={eventosProdutor(sessao, state.solicitacoes)}
+                itens={eventosProdutor(sessao, solicitacoesCampus)}
                 vazio="Nenhum evento direcionado a você."
                 extra={(evento) => {
                   const alertas = alertasDoEvento(evento, state.solicitacoes, state.bufferMontagemMin, state.bufferDesmontagemMin, { pessoas: state.pessoas, escala: state.escala })
@@ -265,7 +271,6 @@ export function InicioPage() {
       )}
 
       {aberto && <DetailDrawer item={aberto} onClose={() => setAberto(null)} />}
-      {novoEvento && <NovoEventoModal onClose={() => setNovoEvento(false)} />}
     </div>
   )
 }

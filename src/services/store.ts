@@ -33,8 +33,10 @@ function load(): AppState {
   }
   try {
     const parsed = JSON.parse(raw) as AppState
+    const fichasSalvas = parsed.fichasLocal
     if (!parsed.pessoas?.[0]?.horarioPadrao || !parsed.pessoas?.[0]?.guiasLiberadas || !parsed.modelosInformativo?.length || !parsed.dataFechamentoBanco) {
-      return criarEstadoDemo()
+      const seed = criarEstadoDemo()
+      return { ...seed, fichasLocal: fichasSalvas?.length ? fichasSalvas : seed.fichasLocal }
     }
     return {
       ...parsed,
@@ -43,10 +45,10 @@ function load(): AppState {
       dataFechamentoBanco: parsed.dataFechamentoBanco || '2027-04-30',
       diasBloqueadosBanco: parsed.diasBloqueadosBanco ?? [],
       portaEntrada: 'equipe',
-      fichasLocal: (parsed.fichasLocal ?? criarEstadoDemo().fichasLocal).map((ficha) => {
+      fichasLocal: (fichasSalvas ?? criarEstadoDemo().fichasLocal).map((ficha) => {
         if (ficha.riderItens?.length) return ficha
         const local = localPorId(ficha.localId)
-        return local ? { ...ficha, riderItens: fichaLocalPadrao(local).riderItens } : ficha
+        return local ? { ...ficha, fotoUrl: ficha.fotoUrl, descricao: ficha.descricao, riderItens: fichaLocalPadrao(local).riderItens } : ficha
       }),
       formaturas: parsed.formaturas ?? criarEstadoDemo().formaturas,
       grandesEventos: parsed.grandesEventos ?? criarEstadoDemo().grandesEventos,

@@ -1,7 +1,6 @@
-import { useState } from 'react'
 import { LOCAIS_POA, LOCAIS_SL, TIPOS_PARTICIPACAO, type IntakeField as Campo } from '../config/intakeSchema'
 import { localPorValorFormulario } from '../data/locaisInfo'
-import { LocalModal } from './LocalModal'
+import { PreviaLocal } from './PreviaLocal'
 import { linhasCorpoDocente, linhasFornecedores, linhasProgramacao } from '../lib/intakeFlow'
 import type { IntakeAnswers, IntakeValue, LinhaCorpoDocente, LinhaFornecedor, LinhaProgramacao } from '../types'
 
@@ -225,21 +224,14 @@ function LocalSelect({
   opcoes: { value: string; label: string }[]
   onChange: (value: string) => void
 }) {
-  const [aberto, setAberto] = useState(false)
   const local = mostrarLocal && value && value !== 'outra' ? localPorValorFormulario(value, answersCampus) : undefined
   return (
-    <>
-      <div className="row">
-        <select id={fieldId} value={value} onChange={(e) => {
-          onChange(e.target.value)
-          if (mostrarLocal && e.target.value && e.target.value !== 'outra') setAberto(true)
-        }}>
-          <option value="">Selecione</option>
-          {opcoes.map((opcao) => <option key={opcao.value} value={opcao.value}>{opcao.label}</option>)}
-        </select>
-        {local && <button className="btn secondary" type="button" onClick={() => setAberto(true)}>Ver local</button>}
-      </div>
-      {aberto && local && <LocalModal local={local} onClose={() => setAberto(false)} />}
-    </>
+    <div className="stack" style={{ gridColumn: mostrarLocal ? '1 / -1' : undefined }}>
+      <select id={fieldId} value={value} onChange={(e) => onChange(e.target.value)}>
+        <option value="">Selecione</option>
+        {opcoes.map((opcao) => <option key={opcao.value} value={opcao.value}>{opcao.label}</option>)}
+      </select>
+      {local && <PreviaLocal local={local} />}
+    </div>
   )
 }

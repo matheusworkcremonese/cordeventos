@@ -147,6 +147,14 @@ export interface SubatividadeEvento {
   observacao?: string
 }
 
+export interface DiaEvento {
+  id: string
+  data: string
+  horaInicio: string
+  horaFim: string
+  observacao?: string
+}
+
 export interface Pessoa {
   id: string
   nome: string
@@ -229,6 +237,7 @@ export interface Solicitacao {
   data: string
   horaInicio: string
   horaFim: string
+  diasExtras?: DiaEvento[]
   montagemInicio?: string
   desmontagem?: string
   localId: string

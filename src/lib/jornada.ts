@@ -1,4 +1,5 @@
-import { parseISODate, timeToMinutes } from './dates'
+import { parseISODate, timeToMinutes, minutesToTime } from './dates'
+import { ocorrenciasExtras } from './diasEvento'
 import type {
   CodigoEscala,
   DiaSemana,
@@ -140,6 +141,7 @@ export function registroEfetivo(pessoa: Pessoa, data: string, escala: EscalaDia[
       status === 'trabalho' ? presencaMin(entrada, saida) : 0,
       pessoa.horarioPadrao.intervaloMin,
     )
+  const blocos = status === 'trabalho' ? blocosPadraoDoDia(pessoa, data, existente, entrada, saida, intervalo) : null
   return {
     id: existente?.id ?? `${pessoa.id}-${data}`,
     pessoaId: pessoa.id,
@@ -148,12 +150,12 @@ export function registroEfetivo(pessoa: Pessoa, data: string, escala: EscalaDia[
     status,
     codigo: existente?.codigo ?? codigoFromStatus(status, existente?.tipo),
     turno: existente?.turno ?? (timeToMinutes(entrada) >= 12 * 60 ? 'T/N' : 'M/T'),
-    turnoInicio: entrada,
-    turnoFim: saida,
-    entrada1: existente?.entrada1 ?? entrada,
-    saida1: existente?.saida1 ?? saida,
-    entrada2: existente?.entrada2,
-    saida2: existente?.saida2,
+    turnoInicio: blocos?.entrada1 ?? entrada,
+    turnoFim: blocos?.saida2 ?? saida,
+    entrada1: blocos?.entrada1 ?? existente?.entrada1 ?? entrada,
+    saida1: blocos?.saida1 ?? existente?.saida1 ?? saida,
+    entrada2: blocos?.entrada2 ?? existente?.entrada2,
+    saida2: blocos?.saida2 ?? existente?.saida2,
     intervaloMin: status === 'trabalho' ? intervalo : 0,
     intervaloManual: existente?.intervaloManual ?? false,
     eventoIds: existente?.eventoIds ?? [],
@@ -280,8 +282,35 @@ export function avaliar5x2(pessoa: Pessoa, escala: EscalaDia[], dias: string[]):
   }
 }
 
+function blocosPadraoDoDia(
+  pessoa: Pessoa,
+  data: string,
+  existente: EscalaDia | undefined,
+  entrada: string,
+  saida: string,
+  intervaloMin: number,
+): { entrada1: string; saida1: string; entrada2: string; saida2: string } {
+  if (existente?.entrada1 && existente.saida1 && existente.entrada2 && existente.saida2) {
+    return {
+      entrada1: existente.entrada1,
+      saida1: existente.saida1,
+      entrada2: existente.entrada2,
+      saida2: existente.saida2,
+    }
+  }
+  const entrada1 = existente?.entrada1 ?? entrada
+  const padrao = horarioDoDia(pessoa, data)
+  const usaAlmoco12 = entrada1 === padrao.entrada && timeToMinutes(entrada1) < 12 * 60 && timeToMinutes(saida) >= 12 * 60 + intervaloMin
+  const saida1 = usaAlmoco12 ? '12:00' : minutesToTime(timeToMinutes(entrada1) + 180)
+  const entrada2 = minutesToTime(timeToMinutes(saida1) + intervaloMin)
+  const fimGuardado = existente?.saida2 ?? existente?.turnoFim ?? (existente?.saida1 && existente.saida1 !== saida1 ? existente.saida1 : saida)
+  const saida2 = timeToMinutes(fimGuardado) > timeToMinutes(entrada2) ? fimGuardado : minutesToTime(timeToMinutes(entrada2) + Math.max(0, pessoa.horarioPadrao.cargaDiariaMin - presencaMin(entrada1, saida1)))
+  return { entrada1, saida1, entrada2, saida2 }
+}
+
 export function eventosDoDia(data: string, eventos: Solicitacao[]): Solicitacao[] {
   const principais = eventos.filter((e) => e.data === data && e.status !== 'cancelado')
+  const extras = eventos.flatMap((e) => e.status === 'cancelado' ? [] : ocorrenciasExtras(e).filter((dia) => dia.data === data))
   const subs = eventos.flatMap((e) => (e.subatividades ?? [])
     .filter((s) => s.data === data && e.status !== 'cancelado')
     .map((s) => ({
@@ -293,7 +322,7 @@ export function eventosDoDia(data: string, eventos: Solicitacao[]): Solicitacao[
       horaFim: s.horaFim || e.horaFim,
       localNome: s.localNome || e.localNome,
     })))
-  return [...principais, ...subs].sort((a, b) => a.horaInicio.localeCompare(b.horaInicio))
+  return [...principais, ...extras, ...subs].sort((a, b) => a.horaInicio.localeCompare(b.horaInicio))
 }
 
 export function rotuloSubatividade(tipo: string): string {

@@ -6,26 +6,29 @@ import { formatDateBR } from '../lib/dates'
 import { useAppState, useSessao } from '../hooks/useStore'
 import { DetailDrawer } from '../components/DetailDrawer'
 import { AlertasResumo } from '../components/AlertasResumo'
-import { NovoEventoModal } from '../components/NovoEventoModal'
 import { alertasDoEvento } from '../services/alerts'
 import { podeCriarEventoDireto } from '../lib/visibilidade'
+import { useNavigate } from 'react-router-dom'
+import { eventoNoCampus } from '../lib/campusPreferencia'
+import { SeletorCampus } from '../components/SeletorCampus'
+import { useCampusPreferido } from '../hooks/useCampusPreferido'
 
 export function FilaPage() {
   const state = useAppState()
   const sessao = useSessao()
-  const visiveis = solicitacoesVisiveis(sessao, state.solicitacoes)
+  const navigate = useNavigate()
+  const [campus, setCampus] = useCampusPreferido()
+  const visiveis = solicitacoesVisiveis(sessao, state.solicitacoes).filter((s) => eventoNoCampus(s, campus))
   const [fila, setFila] = useState(FILAS[0].status)
   const [aberto, setAberto] = useState<Solicitacao | null>(null)
-  const [novoEvento, setNovoEvento] = useState(false)
   const lista = useMemo(() => visiveis.filter((s) => s.status === fila), [visiveis, fila])
 
   return (
     <div className="stack">
-      {podeCriarEventoDireto(sessao) && (
-        <div className="acoes-pagina">
-          <button className="btn" type="button" data-testid="novo-evento" onClick={() => setNovoEvento(true)}>+ Novo Evento</button>
-        </div>
-      )}
+      <div className="acoes-pagina">
+        {podeCriarEventoDireto(sessao) && <button className="btn" type="button" data-testid="novo-evento" onClick={() => navigate('/novo-evento')}>+ Novo Evento</button>}
+        <SeletorCampus valor={campus} onChange={setCampus} />
+      </div>
       <AlertasResumo
         eventos={visiveis}
         bufferMontagemMin={state.bufferMontagemMin}
@@ -78,7 +81,6 @@ export function FilaPage() {
         </table>
       </div>
       {aberto && <DetailDrawer item={aberto} onClose={() => setAberto(null)} />}
-      {novoEvento && <NovoEventoModal onClose={() => setNovoEvento(false)} />}
     </div>
   )
 }

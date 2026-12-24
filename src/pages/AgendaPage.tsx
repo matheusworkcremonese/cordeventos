@@ -3,14 +3,18 @@ import { catalogs, feriadoEm } from '../data/catalogs'
 import { detectarConflitosSala } from '../lib/conflicts'
 import { addDays, formatDateBR, MESES, monthMatrix, startOfWeekMonday, weekdayShort } from '../lib/dates'
 import { eventosDoDia, idEventoPai } from '../lib/jornada'
-import { STATUS_LABEL, type Campus, type Solicitacao } from '../types'
+import { STATUS_LABEL, type Solicitacao } from '../types'
 import { useAppState } from '../hooks/useStore'
 import { DetailDrawer } from '../components/DetailDrawer'
 import { AlertasResumo } from '../components/AlertasResumo'
-import { NovoEventoModal } from '../components/NovoEventoModal'
 import { alertasDoEvento } from '../services/alerts'
 import { podeCriarEventoDireto } from '../lib/visibilidade'
 import { useSessao } from '../hooks/useStore'
+import { useNavigate } from 'react-router-dom'
+import { eventoNoCampus } from '../lib/campusPreferencia'
+import { eventoOcorreEm } from '../lib/diasEvento'
+import { SeletorCampus } from '../components/SeletorCampus'
+import { useCampusPreferido } from '../hooks/useCampusPreferido'
 
 type Vista = 'mensal' | 'semanal' | 'diaria'
 
@@ -21,10 +25,10 @@ function destaqueStatus(status: Solicitacao['status']) {
 export function AgendaPage() {
   const state = useAppState()
   const sessao = useSessao()
-  const [novoEvento, setNovoEvento] = useState(false)
+  const navigate = useNavigate()
   const [vista, setVista] = useState<Vista>('mensal')
   const [cursor, setCursor] = useState('2027-08-18')
-  const [campus, setCampus] = useState('')
+  const [campus, setCampus] = useCampusPreferido()
   const [localId, setLocalId] = useState('')
   const [status, setStatus] = useState('')
   const [produtor, setProdutor] = useState('')
@@ -32,7 +36,7 @@ export function AgendaPage() {
   const [aberto, setAberto] = useState<Solicitacao | null>(null)
 
   const eventos = useMemo(() => state.solicitacoes.filter((e) => {
-    if (campus && e.campus !== campus) return false
+    if (!eventoNoCampus(e, campus)) return false
     if (localId && e.localId !== localId) return false
     if (status && e.status !== status) return false
     if (produtor && e.produtorResponsavelId !== produtor) return false
@@ -45,12 +49,12 @@ export function AgendaPage() {
   const month = Number(cursor.slice(5, 7)) - 1
   const semana = startOfWeekMonday(cursor)
   const diasSemana = Array.from({ length: 7 }, (_, i) => addDays(semana, i))
-  const campusFiltro = (campus || '') as Campus | ''
+  const campusFiltro = campus
   const eventosAlertas = useMemo(() => {
-    if (vista === 'diaria') return eventos.filter((e) => e.data === cursor || (e.subatividades ?? []).some((s) => s.data === cursor))
-    if (vista === 'semanal') return eventos.filter((e) => diasSemana.includes(e.data) || (e.subatividades ?? []).some((s) => diasSemana.includes(s.data)))
+    if (vista === 'diaria') return eventos.filter((e) => eventoOcorreEm(e, cursor))
+    if (vista === 'semanal') return eventos.filter((e) => diasSemana.some((dia) => eventoOcorreEm(e, dia)))
     const prefix = `${year}-${String(month + 1).padStart(2, '0')}`
-    return eventos.filter((e) => e.data.startsWith(prefix) || (e.subatividades ?? []).some((s) => s.data.startsWith(prefix)))
+    return eventos.filter((e) => e.data.startsWith(prefix) || (e.diasExtras ?? []).some((dia) => dia.data.startsWith(prefix)) || (e.subatividades ?? []).some((s) => s.data.startsWith(prefix)))
   }, [eventos, vista, cursor, diasSemana, year, month])
 
   function abrir(item: Solicitacao) {
@@ -78,7 +82,8 @@ export function AgendaPage() {
   return (
     <div className="stack agenda-page">
       <div className="row">
-        {podeCriarEventoDireto(sessao) && <button className="btn" type="button" data-testid="novo-evento" onClick={() => setNovoEvento(true)}>+ Novo Evento</button>}
+        {podeCriarEventoDireto(sessao) && <button className="btn" type="button" data-testid="novo-evento" onClick={() => navigate('/novo-evento')}>+ Novo Evento</button>}
+        <SeletorCampus valor={campus} onChange={setCampus} />
         <button className={`btn ${vista === 'mensal' ? '' : 'secondary'}`} type="button" onClick={() => setVista('mensal')}>Mensal</button>
         <button className={`btn ${vista === 'semanal' ? '' : 'secondary'}`} type="button" onClick={() => setVista('semanal')}>Semanal</button>
         <button className={`btn ${vista === 'diaria' ? '' : 'secondary'}`} type="button" onClick={() => setVista('diaria')}>Diária</button>
@@ -88,7 +93,6 @@ export function AgendaPage() {
         </button>
       </div>
       <div className="filters">
-        <select value={campus} onChange={(e) => setCampus(e.target.value)}><option value="">Campus</option>{catalogs.campi.map((c) => <option key={c}>{c}</option>)}</select>
         <select value={localId} onChange={(e) => setLocalId(e.target.value)}><option value="">Local</option>{catalogs.locais.slice(0, 80).map((l) => <option key={l.id} value={l.id}>{l.nome}</option>)}</select>
         <select value={status} onChange={(e) => setStatus(e.target.value)}><option value="">Etapa</option>{Object.entries(STATUS_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
         <select value={produtor} onChange={(e) => setProdutor(e.target.value)}><option value="">Produtor responsável</option>{state.pessoas.filter((p) => p.papel === 'produtor').map((p) => <option key={p.id} value={p.id}>{p.apelido}</option>)}</select>
@@ -177,7 +181,6 @@ export function AgendaPage() {
         </div>
       )}
       {aberto && <DetailDrawer item={aberto} onClose={() => setAberto(null)} />}
-      {novoEvento && <NovoEventoModal onClose={() => setNovoEvento(false)} />}
     </div>
   )
 }

@@ -299,6 +299,12 @@ export function criarEstadoDemo(): AppState {
   }
 }
 
+function somarHorario(hora: string, minutos: number): string {
+  const [h, m] = hora.split(':').map(Number)
+  const total = (h ?? 0) * 60 + (m ?? 0) + minutos
+  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`
+}
+
 function horarioDemo(p: Pessoa): HorarioPadrao {
   if (p.apelido === 'Rafael') {
     const h = aplicarDiasUteis(horarioPadraoBase('8h'), '13:00', '22:00')
@@ -348,9 +354,14 @@ function montarEscalaDemo(pessoas: Pessoa[]): EscalaDia[] {
       if (p.apelido === 'Kelly' && data === '2027-08-19') status = 'compensacao'
       const entrada = p.apelido === 'Rafael' && data === '2027-08-19' ? '08:00' : padrao.entrada
       const saida = p.apelido === 'Jonas' && data === '2027-08-18' ? '23:30' : padrao.saida
-      const entrada2 = status === 'trabalho' && p.apelido === 'Kelly' && data === '2027-08-18' ? '18:00' : undefined
-      const saida2 = entrada2 ? '21:00' : undefined
-      const saida1 = entrada2 ? '17:00' : saida
+      const intervalo = p.horarioPadrao.intervaloMin
+      const almoco = status === 'trabalho' && entrada === padrao.entrada && entrada < '12:00'
+      const saida1Base = status !== 'trabalho' ? undefined : almoco ? '12:00' : somarHorario(entrada, 180)
+      const entrada2Base = saida1Base ? somarHorario(saida1Base, intervalo) : undefined
+      const extraKelly = status === 'trabalho' && p.apelido === 'Kelly' && data === '2027-08-18'
+      const entrada2 = extraKelly ? '18:00' : entrada2Base
+      const saida2 = extraKelly ? '21:00' : (status === 'trabalho' ? saida : undefined)
+      const saida1 = extraKelly ? '17:00' : saida1Base
       escala.push({
         id: `esc-${p.id}-${data}`,
         pessoaId: p.id,
