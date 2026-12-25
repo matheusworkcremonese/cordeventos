@@ -12,6 +12,7 @@ import { useNavigate } from 'react-router-dom'
 import { eventoNoCampus } from '../lib/campusPreferencia'
 import { SeletorCampus } from '../components/SeletorCampus'
 import { useCampusPreferido } from '../hooks/useCampusPreferido'
+import { FiltrosRecolhiveis } from '../components/FiltrosRecolhiveis'
 
 export function FilaPage() {
   const state = useAppState()
@@ -27,8 +28,10 @@ export function FilaPage() {
     <div className="stack">
       <div className="acoes-pagina">
         {podeCriarEventoDireto(sessao) && <button className="btn" type="button" data-testid="novo-evento" onClick={() => navigate('/novo-evento')}>+ Novo Evento</button>}
-        <SeletorCampus valor={campus} onChange={setCampus} />
       </div>
+      <FiltrosRecolhiveis>
+        <SeletorCampus valor={campus} onChange={setCampus} />
+      </FiltrosRecolhiveis>
       <AlertasResumo
         eventos={visiveis}
         bufferMontagemMin={state.bufferMontagemMin}

@@ -4,6 +4,7 @@ import { PORTA_EXTERNO, PORTA_SETOR } from '../lib/acessosEquipe'
 import { telaDaRota } from '../lib/rotasPorta'
 import { isDemoMode, resetDemo, setSessao } from '../services/store'
 import { useAppState } from '../hooks/useStore'
+import { simularSessaoExpirada } from './SessaoIntranetOverlay'
 
 const OPCOES = [
   { id: 'eq-adriano', label: 'Equipe (cadastrada)' },
@@ -53,6 +54,9 @@ export function DemoPill() {
               <option key={opcao.id} value={opcao.id}>{opcao.label}</option>
             ))}
           </select>
+          <button className="btn secondary" type="button" data-testid="simular-sessao-expirada" onClick={() => { setAberto(false); simularSessaoExpirada(location.pathname) }}>
+            Simular sessão expirada (Intranet + MFA)
+          </button>
           <button className="btn secondary" type="button" onClick={() => resetDemo()}>Reiniciar demo</button>
         </div>
       )}

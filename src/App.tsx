@@ -17,9 +17,12 @@ import { MeusPedidosPage } from './pages/MeusPedidosPage'
 import { InicioPage } from './pages/InicioPage'
 import { RelatoriosPage } from './pages/RelatoriosPage'
 import { SolicitarPage } from './pages/SolicitarPage'
+import { SessaoIntranetOverlay } from './components/SessaoIntranetOverlay'
 
 export default function App() {
   return (
+    <>
+    <SessaoIntranetOverlay />
     <Routes>
       <Route path="/externo" element={<PortaPublica titulo="Solicitação externa"><ExternoPage /></PortaPublica>} />
       <Route path="/agenda-setores" element={<PortaPublica titulo="Agenda · outros setores"><AgendaSetoresPage /></PortaPublica>} />
@@ -43,5 +46,6 @@ export default function App() {
         <Route path="*" element={<Navigate to="/inicio" replace />} />
       </Route>
     </Routes>
+    </>
   )
 }

@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { limparRascunho, lerRascunho, salvarRascunho } from '../lib/intranetSession'
 import { useNavigate } from 'react-router-dom'
 import { catalogs, localPorId } from '../data/catalogs'
 import { locaisParaEquipe } from '../data/locaisInfo'
@@ -17,18 +18,35 @@ export function NovoEventoPage() {
   const state = useAppState()
   const sessao = useSessao()
   const navigate = useNavigate()
-  const [nome, setNome] = useState('')
-  const [dias, setDias] = useState<DiaEvento[]>([{ id: 'dia-principal', data: '2027-08-18', horaInicio: '09:00', horaFim: '11:00', observacao: '' }])
-  const [campus, setCampus] = useState<Campus>('SL')
-  const [localId, setLocalId] = useState(catalogs.locais.find((l) => l.nome === 'Sala CONSUN')?.id ?? catalogs.locais[0]?.id ?? '')
-  const [tipo, setTipo] = useState('Institucional')
-  const [produtorId, setProdutorId] = useState(sessao.papel === 'produtor' ? sessao.id : '')
-  const [promocao, setPromocao] = useState('')
-  const [participantesInternos, setParticipantesInternos] = useState<number | ''>('')
-  const [participantesExternos, setParticipantesExternos] = useState<number | ''>('')
+  const rascunhoNovo = lerRascunho('novo-evento')?.dados as {
+    nome?: string
+    dias?: DiaEvento[]
+    campus?: Campus
+    localId?: string
+    tipo?: string
+    produtorId?: string
+    promocao?: string
+    participantesInternos?: number | ''
+    participantesExternos?: number | ''
+  } | undefined
+  const [nome, setNome] = useState(rascunhoNovo?.nome ?? '')
+  const [dias, setDias] = useState<DiaEvento[]>(rascunhoNovo?.dias ?? [{ id: 'dia-principal', data: '2027-08-18', horaInicio: '09:00', horaFim: '11:00', observacao: '' }])
+  const [campus, setCampus] = useState<Campus>(rascunhoNovo?.campus ?? 'SL')
+  const [localId, setLocalId] = useState(rascunhoNovo?.localId ?? catalogs.locais.find((l) => l.nome === 'Sala CONSUN')?.id ?? catalogs.locais[0]?.id ?? '')
+  const [tipo, setTipo] = useState(rascunhoNovo?.tipo ?? 'Institucional')
+  const [produtorId, setProdutorId] = useState(rascunhoNovo?.produtorId ?? (sessao.papel === 'produtor' ? sessao.id : ''))
+  const [promocao, setPromocao] = useState(rascunhoNovo?.promocao ?? '')
+  const [participantesInternos, setParticipantesInternos] = useState<number | ''>(rascunhoNovo?.participantesInternos ?? '')
+  const [participantesExternos, setParticipantesExternos] = useState<number | ''>(rascunhoNovo?.participantesExternos ?? '')
   const local = localPorId(localId)
   const capacidade = capacidadeDoLocal(local)
   const total = totalPrevistoParticipantes(participantesInternos, participantesExternos)
+
+  useEffect(() => {
+    salvarRascunho('novo-evento', '/novo-evento', {
+      nome, dias, campus, localId, tipo, produtorId, promocao, participantesInternos, participantesExternos,
+    })
+  }, [nome, dias, campus, localId, tipo, produtorId, promocao, participantesInternos, participantesExternos])
 
   if (!podeCriarEventoDireto(sessao)) {
     return <p>Seu perfil não cria evento direto. A demanda entra pela triagem.</p>
@@ -80,6 +98,7 @@ export function NovoEventoPage() {
       origem: 'direto',
     }
     salvarSolicitacao(evento)
+    limparRascunho('novo-evento')
     navigate(`/evento/${evento.id}`)
   }
 

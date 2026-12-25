@@ -27,6 +27,8 @@ import { capacidadeDoPedido, localDoPedido, totalPrevistoParticipantes } from '.
 import { proximoProtocolo, salvarSolicitacao } from '../services/store'
 import { useSessao } from '../hooks/useStore'
 import type { IntakeAnswers, IntakeValue, Solicitacao } from '../types'
+import { useLocation } from 'react-router-dom'
+import { lerRascunho, limparRascunho, salvarRascunho } from '../lib/intranetSession'
 
 function loadDraft(): IntakeAnswers {
   try {
@@ -38,11 +40,14 @@ function loadDraft(): IntakeAnswers {
 
 export function SolicitarPage() {
   const sessao = useSessao()
-  const [step, setStep] = useState<1 | 2 | 3 | 4 | 5>(1)
+  const location = useLocation()
+  const rascunhoIntranet = lerRascunho('solicitar')?.dados as { answers?: IntakeAnswers; step?: 1 | 2 | 3 | 4 | 5 } | undefined
+  const [step, setStep] = useState<1 | 2 | 3 | 4 | 5>(rascunhoIntranet?.step ?? 1)
   const [answers, setAnswers] = useState<IntakeAnswers>(() => ({
     solicitanteNome: sessao.papel === 'solicitante' ? sessao.nome : '',
     solicitanteEmail: sessao.papel === 'solicitante' ? sessao.email : '',
     ...loadDraft(),
+    ...(rascunhoIntranet?.answers ?? {}),
   }))
   const [erro, setErro] = useState('')
   const [enviado, setEnviado] = useState<Solicitacao | null>(null)
@@ -55,7 +60,8 @@ export function SolicitarPage() {
 
   useEffect(() => {
     localStorage.setItem(DRAFT_KEY, JSON.stringify(answers))
-  }, [answers])
+    salvarRascunho('solicitar', location.pathname, { answers, step })
+  }, [answers, step, location.pathname])
 
   useEffect(() => {
     if (sessao.papel !== 'solicitante') return
@@ -91,6 +97,7 @@ export function SolicitarPage() {
     if (falha) { setErro(falha); return }
     salvarSolicitacao(sol)
     localStorage.removeItem(DRAFT_KEY)
+    limparRascunho('solicitar')
     setEnviado(sol)
   }
 

@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { lerRascunho, salvarRascunho } from '../lib/intranetSession'
 import { ACOMPANHAMENTO_OFICIAL, ATENCAO_LABEL, STATUS_LABEL, type Solicitacao, type StatusFluxo, type TipoSubatividade } from '../types'
 import { formatDateBR } from '../lib/dates'
 import { CHECKLIST_FORMATURA, CHECKLIST_INSCRICAO, progressoChecklist } from '../lib/checklists'
@@ -52,6 +53,37 @@ export function DetailDrawer({ item, onClose, pagina = false }: { item: Solicita
   )
   const alertas = alertasDoEvento(atual, state.solicitacoes, state.bufferMontagemMin, state.bufferDesmontagemMin, { pessoas: state.pessoas, escala: state.escala, duplicidadesIgnoradas: state.duplicidadesIgnoradas })
   const [duplicidadeAberta, setDuplicidadeAberta] = useState(false)
+  const chaveRascunho = `evento:${atual.id}`
+  const pularSalvarRascunho = useRef(true)
+
+  useEffect(() => {
+    pularSalvarRascunho.current = true
+    const salvo = lerRascunho(chaveRascunho)?.dados as {
+      cc?: string
+      motivo?: string
+      produtorId?: string
+      emailsObs?: string
+      assunto?: string
+      corpo?: string
+      aba?: 'evento' | 'alertas' | 'informativos'
+    } | undefined
+    if (!salvo) return
+    if (typeof salvo.cc === 'string') setCc(salvo.cc)
+    if (typeof salvo.motivo === 'string') setMotivo(salvo.motivo)
+    if (typeof salvo.produtorId === 'string') setProdutorId(salvo.produtorId)
+    if (typeof salvo.emailsObs === 'string') setEmailsObs(salvo.emailsObs)
+    if (typeof salvo.assunto === 'string') setAssunto(salvo.assunto)
+    if (typeof salvo.corpo === 'string') setCorpo(salvo.corpo)
+    if (salvo.aba) setAba(salvo.aba)
+  }, [chaveRascunho])
+
+  useEffect(() => {
+    if (pularSalvarRascunho.current) {
+      pularSalvarRascunho.current = false
+      return
+    }
+    salvarRascunho(chaveRascunho, `/evento/${atual.id}`, { cc, motivo, produtorId, emailsObs, assunto, corpo, aba })
+  }, [chaveRascunho, atual.id, cc, motivo, produtorId, emailsObs, assunto, corpo, aba])
   const duplicata = possiveisDuplicatas(atual, state.solicitacoes, state.duplicidadesIgnoradas)[0]
   const conflitos = detectarConflitosSala(state.solicitacoes, state.bufferMontagemMin, state.bufferDesmontagemMin)
     .filter((c) => c.aId === atual.id || c.bId === atual.id)

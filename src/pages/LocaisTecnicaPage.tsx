@@ -9,6 +9,7 @@ import { useAppState, useSessao } from '../hooks/useStore'
 import { SeletorCampus } from '../components/SeletorCampus'
 import { IndicadorLimpezaLocal } from '../components/IndicadorLimpezaLocal'
 import { useCampusPreferido } from '../hooks/useCampusPreferido'
+import { FiltrosRecolhiveis } from '../components/FiltrosRecolhiveis'
 import { normalizarItemRider } from '../lib/riderVoltagem'
 import { CATEGORIAS_RIDER, VOLTAGENS_RIDER, type AbaLocalTecnica, type CategoriaRider, type FichaLocal, type ItemRiderLocal, type VoltagemRider } from '../types'
 
@@ -44,10 +45,10 @@ export function LocaisTecnicaPage() {
 
   return (
     <div className="stack" data-testid="locais-tecnica">
-      <div className="row">
+      <FiltrosRecolhiveis>
         <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar local" />
         <SeletorCampus valor={campus} onChange={setCampus} />
-      </div>
+      </FiltrosRecolhiveis>
       <div className="locais-grid">
         {locais.map((local) => {
           const ficha = state.fichasLocal.find((f) => f.localId === local.id)

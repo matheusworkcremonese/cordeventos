@@ -3,6 +3,7 @@ import { feriadoEm } from '../data/catalogs'
 import { agendaParaSetores, filtrarAgendaSetores, type EventoSetor } from '../lib/agendaSetores'
 import { addDays, formatDateBR, MESES, monthMatrix, startOfWeekMonday, weekdayShort } from '../lib/dates'
 import { useAppState } from '../hooks/useStore'
+import { FiltrosRecolhiveis } from '../components/FiltrosRecolhiveis'
 
 type Vista = 'mensal' | 'semanal' | 'diaria'
 
@@ -36,14 +37,14 @@ export function AgendaSetoresPage() {
         <button className={`btn ${vista === 'diaria' ? '' : 'secondary'}`} type="button" onClick={() => setVista('diaria')}>Diária</button>
         <input type="date" value={cursor} onChange={(e) => setCursor(e.target.value)} />
       </div>
-      <div className="filters">
+      <FiltrosRecolhiveis>
         <select value={campus} onChange={(e) => setCampus(e.target.value)}>
           <option value="">Campus</option>
           <option value="SL">SL</option>
           <option value="POA">POA</option>
         </select>
         <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar evento ou local" />
-      </div>
+      </FiltrosRecolhiveis>
 
       {vista === 'mensal' && (
         <div>
@@ -72,7 +73,7 @@ export function AgendaSetoresPage() {
       )}
 
       {vista === 'semanal' && (
-        <div className="week-grid grade-calendario">
+        <div className="week-grid grade-calendario agenda-semana">
           <div className="week-head cabecalho-datas">Local</div>
           {diasSemana.map((d) => <div key={d} className="week-head cabecalho-datas">{weekdayShort(d)} {d.slice(8)}</div>)}
           {[...new Set(diasSemana.flatMap((d) => doDia(d).map((e) => e.local)))].map((local) => (

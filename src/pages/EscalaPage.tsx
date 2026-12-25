@@ -42,6 +42,7 @@ export function EscalaPage() {
   const [editando, setEditando] = useState<Pessoa | null>(null)
   const [semanaPessoa, setSemanaPessoa] = useState<Pessoa | null>(null)
   const [somenteMinha, setSomenteMinha] = useState(false)
+  const [semanaInteira, setSemanaInteira] = useState(false)
   const [aberto, setAberto] = useState<Solicitacao | null>(null)
   useEffect(() => {
     if (campus === 'SL' || campus === 'POA') setCampusDia(campus)
@@ -92,8 +93,41 @@ export function EscalaPage() {
     })
   const bancoBloqueado = state.diasBloqueadosBanco?.includes(cursor)
 
+  const cardsDoDia = (
+    <div className="escala-mobile" data-testid="escala-mobile-cards">
+      <div className="dias-semana-mobile" data-testid="seletor-dias-escala">
+        {dias.map((d) => (
+          <button key={d} type="button" className={d === cursor ? 'on' : ''} onClick={() => setCursor(d)}>
+            {weekdayShort(d)}
+          </button>
+        ))}
+      </div>
+      <button className="btn secondary" type="button" data-testid="ver-semana-inteira" onClick={() => setSemanaInteira((v) => !v)}>
+        {semanaInteira ? 'Ver cards do dia' : 'Ver semana inteira'}
+      </button>
+      {!semanaInteira && equipe.map((p) => {
+        const regra = avaliar5x2(p, state.escala, dias)
+        const banco = bancoAcumuladoMin(p, state.escala)
+        const reg = registroEfetivo(p, cursor, state.escala)
+        const status = statusDoDia(state.escala.find((x) => x.pessoaId === p.id && x.data === cursor), p, cursor)
+        return (
+          <button className="card cell-btn escala-card-dia" key={p.id} type="button" data-testid={`escala-card-${p.apelido}`} onClick={() => setCelula({ pessoa: p, data: cursor })}>
+            <strong>{p.apelido}</strong>
+            <div className="muted">{formatDateBR(cursor)} · {reg.codigo ? rotuloCodigoEscala(reg.codigo, verBh, CODIGO_ESCALA_LABEL[reg.codigo]) : rotuloStatus(status, verBh)}</div>
+            {status === 'trabalho' && <div>{(reg.entrada1 ?? reg.turnoInicio ?? '—')}–{(reg.saida2 || reg.saida1 || '—')}</div>}
+            <div className="row">
+              <span className={`badge ${regra.ok ? 'green' : 'orange'}`}>{regra.label}</span>
+              {verBh && <span className="badge">{formatMinutos(banco)}</span>}
+            </div>
+          </button>
+        )
+      })}
+    </div>
+  )
+
   return (
     <div className="stack">
+      {cardsDoDia}
       <div className="row">
         <button className={`btn ${vista === 'semanal' ? '' : 'secondary'}`} type="button" onClick={() => setVista('semanal')}>Semanal</button>
         <button className={`btn ${vista === 'dia' ? '' : 'secondary'}`} type="button" data-testid="vista-dia-campus" onClick={() => setVista('dia')}>Dia × Campus</button>
@@ -121,7 +155,8 @@ export function EscalaPage() {
 
       {vista === 'semanal' && (
         <>
-          <div className="week-grid escala-grid grade-calendario" data-testid="escala-grade">
+          <div className={semanaInteira ? 'escala-semana-scroll' : undefined}>
+          <div className={`week-grid escala-grid grade-calendario ${semanaInteira ? 'semana-aberta' : ''}`} data-testid="escala-grade">
             <div className="week-head cabecalho-datas">Pessoa</div>
             {dias.map((d) => <div key={d} className="week-head cabecalho-datas">{weekdayShort(d)} {d.slice(8)}</div>)}
             {equipe.map((p) => {
@@ -174,22 +209,8 @@ export function EscalaPage() {
               )
             })}
           </div>
-
-          <div className="escala-mobile">
-            {equipe.map((p) => {
-              const regra = avaliar5x2(p, state.escala, dias)
-              const banco = bancoAcumuladoMin(p, state.escala)
-              return (
-                <button className="card cell-btn" key={p.id} type="button" onClick={() => setCelula({ pessoa: p, data: cursor })}>
-                  <strong>{p.apelido}</strong>
-                  <div className="row">
-                    <span className={`badge ${regra.ok ? 'green' : 'orange'}`}>{regra.label}</span>
-                    {verBh && <span className="badge">{formatMinutos(banco)}</span>}
-                  </div>
-                </button>
-              )
-            })}
           </div>
+
         </>
       )}
 

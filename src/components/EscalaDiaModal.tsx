@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { lerRascunho, salvarRascunho } from '../lib/intranetSession'
 import { formatDateBR } from '../lib/dates'
 import {
   calcularSaldoDia,
@@ -60,6 +61,40 @@ export function EscalaDiaModal({
   const [copiadoAbono, setCopiadoAbono] = useState(false)
   const [resumoCobertura, setResumoCobertura] = useState<string | null>(null)
   const [avisoTerceiroApoio, setAvisoTerceiroApoio] = useState<string | null>(null)
+  const pularSalvarRascunho = useRef(true)
+
+  useEffect(() => {
+    pularSalvarRascunho.current = true
+    const salvo = lerRascunho('escala')?.dados as {
+      pessoaId?: string
+      data?: string
+      codigo?: CodigoEscala
+      turno?: TurnoEscala
+      entrada1?: string
+      saida1?: string
+      entrada2?: string
+      saida2?: string
+      localNome?: string
+    } | undefined
+    if (!salvo || salvo.pessoaId !== atual.id || salvo.data !== data) return
+    if (salvo.codigo) setCodigo(salvo.codigo)
+    if (salvo.turno) setTurno(salvo.turno)
+    if (salvo.entrada1) setEntrada1(salvo.entrada1)
+    if (salvo.saida1) setSaida1(salvo.saida1)
+    if (typeof salvo.entrada2 === 'string') setEntrada2(salvo.entrada2)
+    if (typeof salvo.saida2 === 'string') setSaida2(salvo.saida2)
+    if (typeof salvo.localNome === 'string') setLocalNome(salvo.localNome)
+  }, [atual.id, data])
+
+  useEffect(() => {
+    if (pularSalvarRascunho.current) {
+      pularSalvarRascunho.current = false
+      return
+    }
+    salvarRascunho('escala', '/escala', {
+      pessoaId: atual.id, data, codigo, turno, entrada1, saida1, entrada2, saida2, localNome,
+    })
+  }, [atual.id, data, codigo, turno, entrada1, saida1, entrada2, saida2, localNome])
 
   const eventos = eventosDoDia(data, state.solicitacoes.filter((evento) => eventoNoCampus(evento, campusFiltro)))
   const selecionados = eventos.filter((e) => {

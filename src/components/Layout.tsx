@@ -8,6 +8,8 @@ import { useAppState, useSessao } from '../hooks/useStore'
 import { isDemoMode } from '../services/store'
 import { assetUrl } from '../lib/assets'
 import { podeCriarEventoDireto } from '../lib/visibilidade'
+import { NavegacaoInferior } from './NavegacaoInferior'
+import { simularSessaoExpirada } from './SessaoIntranetOverlay'
 
 const TITLES: Record<string, string> = {
   '/': 'Início',
@@ -136,7 +138,12 @@ export function Layout() {
               </optgroup>
             </select>
             {isDemoMode() && (
-              <button className="btn secondary" type="button" onClick={() => resetDemo()}>Reiniciar demo</button>
+              <>
+                <button className="btn secondary" type="button" data-testid="simular-sessao-expirada" onClick={() => simularSessaoExpirada(location.pathname)}>
+                  Simular sessão expirada (Intranet + MFA)
+                </button>
+                <button className="btn secondary" type="button" onClick={() => resetDemo()}>Reiniciar demo</button>
+              </>
             )}
           </div>
         </header>
@@ -150,6 +157,7 @@ export function Layout() {
           )}
         </div>
       </div>
+      <NavegacaoInferior />
     </div>
   )
 }

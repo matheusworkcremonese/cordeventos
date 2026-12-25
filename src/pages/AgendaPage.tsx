@@ -14,6 +14,7 @@ import { useNavigate } from 'react-router-dom'
 import { eventoNoCampus } from '../lib/campusPreferencia'
 import { SeletorCampus } from '../components/SeletorCampus'
 import { useCampusPreferido } from '../hooks/useCampusPreferido'
+import { FiltrosRecolhiveis } from '../components/FiltrosRecolhiveis'
 
 type Vista = 'mensal' | 'semanal' | 'diaria'
 
@@ -85,12 +86,12 @@ export function AgendaPage() {
           {linkCopiado ? 'Link copiado' : 'Copiar link (Outros Setores)'}
         </button>
       </div>
-      <div className="filters">
+      <FiltrosRecolhiveis>
         <select value={localId} onChange={(e) => setLocalId(e.target.value)}><option value="">Local</option>{catalogs.locais.slice(0, 80).map((l) => <option key={l.id} value={l.id}>{l.nome}</option>)}</select>
         <select value={status} onChange={(e) => setStatus(e.target.value)}><option value="">Etapa</option>{Object.entries(STATUS_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
         <select value={produtor} onChange={(e) => setProdutor(e.target.value)}><option value="">Produtor responsável</option>{state.pessoas.filter((p) => p.papel === 'produtor').map((p) => <option key={p.id} value={p.id}>{p.apelido}</option>)}</select>
         <select value={atencao} onChange={(e) => setAtencao(e.target.value)}><option value="">Nível de atenção</option><option value="normal">Normal</option><option value="moderada">Moderada</option><option value="alta">Alta</option></select>
-      </div>
+      </FiltrosRecolhiveis>
       {conflitos.length > 0 && <div className="badge orange">{conflitos.length} conflito(s) de sala com buffer de montagem/desmontagem</div>}
       <AlertasResumo
         eventos={eventos}
@@ -129,7 +130,7 @@ export function AgendaPage() {
       )}
 
       {vista === 'semanal' && (
-        <div className="week-grid grade-calendario">
+        <div className="week-grid grade-calendario agenda-semana">
           <div className="week-head cabecalho-datas">Local</div>
           {diasSemana.map((d) => <div key={d} className="week-head cabecalho-datas">{weekdayShort(d)} {d.slice(8)}</div>)}
           {[...new Set(diasSemana.flatMap((d) => itensDoDia(d).map((e) => e.localNome)))].map((local) => (

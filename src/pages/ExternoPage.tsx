@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { limparRascunho, salvarRascunho, lerRascunho } from '../lib/intranetSession'
 import { catalogs } from '../data/catalogs'
 import { locaisParaEquipe } from '../data/locaisInfo'
 import { AJUDA_FORNECEDORES } from '../lib/fornecedores'
@@ -36,9 +37,16 @@ const VAZIO: PedidoExterno = {
 }
 
 export function ExternoPage() {
-  const [pedido, setPedido] = useState<PedidoExterno>(VAZIO)
+  const [pedido, setPedido] = useState<PedidoExterno>(() => {
+    const salvo = lerRascunho('externo')?.dados as PedidoExterno | undefined
+    return salvo ? { ...VAZIO, ...salvo } : VAZIO
+  })
   const [erro, setErro] = useState('')
   const [protocolo, setProtocolo] = useState('')
+
+  useEffect(() => {
+    if (!protocolo) salvarRascunho('externo', '/externo', pedido)
+  }, [pedido, protocolo])
   const localEscolhido = catalogs.locais.find((l) => l.nome === pedido.espaco)
   const capacidade = capacidadeDoLocal(localEscolhido)
   const total = totalPublicoExterno(pedido)
@@ -52,6 +60,7 @@ export function ExternoPage() {
     if (falha) { setErro(falha); return }
     const sol = montarSolicitacaoExterna(pedido, proximoProtocolo())
     salvarSolicitacao(sol)
+    limparRascunho('externo')
     setProtocolo(sol.protocolo)
   }
 

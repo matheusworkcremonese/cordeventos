@@ -534,3 +534,184 @@ button.week-cell { overflow: visible; }
   .step { min-width: 140px; }
   .filters select { max-width: 100%; }
 }
+
+.bottom-nav { display: none; }
+.filtros-toggle { display: none; }
+.dias-semana-mobile { display: none; }
+
+.sessao-expirada {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: #141B40;
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  padding-top: calc(24px + env(safe-area-inset-top));
+  padding-bottom: calc(24px + env(safe-area-inset-bottom));
+}
+.sessao-expirada-card {
+  width: min(520px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.sessao-expirada-card img { width: 180px; height: auto; }
+.sessao-expirada-card h1 { font-size: 32px; color: white; }
+.sessao-expirada-card p { margin: 0; color: rgba(255,255,255,0.86); }
+.sessao-expirada-card .btn { min-height: 44px; }
+.sessao-expirada-card input {
+  min-height: 44px;
+  border-radius: 10px;
+  border: 0;
+  padding: 10px 12px;
+}
+.sessao-expirada-card .muted { color: rgba(255,255,255,0.72); }
+
+@media (max-width: 768px) {
+  html, body, #root, .app-shell, .main, .content, .porta-publica, .porta-conteudo {
+    max-width: 100%;
+    overflow-x: clip;
+  }
+  img, svg, video, canvas { max-width: 100%; }
+  input, select, textarea { max-width: 100%; min-width: 0; }
+  .mobile-nav { display: none; }
+  .bottom-nav {
+    display: flex;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 35;
+    background: #141B40;
+    color: white;
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+    gap: 2px;
+    justify-content: space-around;
+  }
+  .bottom-nav a, .bottom-nav button {
+    flex: 1;
+    min-height: 44px;
+    min-width: 44px;
+    border: 0;
+    background: transparent;
+    color: rgba(255,255,255,0.82);
+    font-weight: 650;
+    font-size: 12px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 6px 2px;
+  }
+  .bottom-nav a.on, .bottom-nav button.on { background: rgba(255,255,255,0.14); color: white; }
+  .content { padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
+  .mais-sheet-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(20,27,64,0.45);
+    z-index: 45;
+    display: flex;
+    align-items: flex-end;
+  }
+  .mais-sheet {
+    width: 100%;
+    background: white;
+    border-radius: 18px 18px 0 0;
+    padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 86vh;
+    overflow: auto;
+  }
+  .mais-item, .mais-sheet .btn, .mais-sheet select {
+    min-height: 44px;
+    width: 100%;
+    text-align: left;
+  }
+  .mais-item {
+    border: 1px solid var(--linha);
+    background: white;
+    border-radius: 12px;
+    padding: 10px 12px;
+    font-weight: 650;
+  }
+  .btn, .nav-acao, .cell-btn, .event-chip, .chip, .demo-pill-btn, .linkish {
+    min-height: 44px;
+  }
+  .filtros-toggle { display: inline-flex; align-items: center; min-height: 44px; }
+  .filtros-bloco .filters { display: none; }
+  .filtros-bloco .filters.aberto { display: flex; }
+  .drawer, .modal {
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    height: 100%;
+    max-height: 100%;
+    transform: none;
+    border-radius: 0;
+    padding: calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));
+  }
+  .escala-grid { display: none; }
+  .escala-semana-scroll { overflow-x: auto; max-width: 100%; }
+  .escala-grid.semana-aberta {
+    display: grid;
+    min-width: 760px;
+  }
+  .escala-mobile { display: flex; flex-direction: column; gap: 8px; }
+  .dias-semana-mobile {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    max-width: 100%;
+    padding-bottom: 4px;
+  }
+  .dias-semana-mobile button {
+    min-width: 44px;
+    min-height: 44px;
+    border: 1px solid var(--linha);
+    background: white;
+    border-radius: 12px;
+    font-weight: 700;
+  }
+  .dias-semana-mobile button.on { background: #141B40; color: white; border-color: #141B40; }
+  .escala-card-dia { min-height: 72px; }
+  .week-grid.agenda-semana {
+    display: grid;
+    overflow-x: auto;
+    max-width: 100%;
+    min-width: 0;
+  }
+  .cal-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+  .cal-cell, .agenda-page .cal-cell { min-width: 0; min-height: 52px; padding: 3px; overflow: hidden; }
+  .event-chip { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; padding: 4px; }
+  .table-wrap, .card, section.card { max-width: 100%; overflow-x: auto; }
+  table, thead, tbody, th, td, tr { max-width: 100%; }
+  table { display: block; }
+  thead { display: none; }
+  tbody, tr, td { display: block; width: 100%; }
+  tr {
+    background: white;
+    border: 1px solid var(--linha);
+    border-radius: 14px;
+    margin: 0 0 10px;
+    padding: 8px;
+  }
+  td { border: 0; padding: 6px 4px; white-space: normal; }
+  .topbar, .content, .porta-conteudo, .porta-topo { padding-left: 12px; padding-right: 12px; }
+  .session-switch { display: none; }
+  .resumo-list { grid-template-columns: 1fr; }
+  .steps { max-width: 100%; }
+  .step { min-width: 120px; }
+  .kpi-grid { grid-template-columns: 1fr 1fr; }
+  .seletor-campus { width: 100%; }
+  .seletor-campus .btn { flex: 1 1 calc(33% - 8px); white-space: normal; min-width: 0; }
+  .home-grid, .home-grid.cols-2, .home-grid.cols-3, .home-grid.cols-4 { grid-template-columns: 1fr; }
+  .locais-grid { grid-template-columns: 1fr; }
+}
