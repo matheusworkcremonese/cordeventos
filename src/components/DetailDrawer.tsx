@@ -15,6 +15,10 @@ import { MODELOS_PADRAO, montarInformativo } from '../lib/informativos'
 import { useNavigate } from 'react-router-dom'
 import { DiasEventoEditor, separarDias } from './DiasEventoEditor'
 import { diasDoEvento, removerSubatividade } from '../lib/diasEvento'
+import { AlocarTecnicos } from './AlocarTecnicos'
+import { IndicadorLimpezaLocal } from './IndicadorLimpezaLocal'
+import { DuplicidadeModal } from './DuplicidadeModal'
+import { possiveisDuplicatas } from '../services/alerts'
 
 export function DetailDrawer({ item, onClose, pagina = false }: { item: Solicitacao; onClose: () => void; pagina?: boolean }) {
   const navigate = useNavigate()
@@ -46,7 +50,9 @@ export function DetailDrawer({ item, onClose, pagina = false }: { item: Solicita
     () => sugerirEquipeExecucao({ evento: atual, pessoas: state.pessoas, eventos: state.solicitacoes, escala: state.escala }).slice(0, 5),
     [atual, state],
   )
-  const alertas = alertasDoEvento(atual, state.solicitacoes, state.bufferMontagemMin, state.bufferDesmontagemMin, { pessoas: state.pessoas, escala: state.escala })
+  const alertas = alertasDoEvento(atual, state.solicitacoes, state.bufferMontagemMin, state.bufferDesmontagemMin, { pessoas: state.pessoas, escala: state.escala, duplicidadesIgnoradas: state.duplicidadesIgnoradas })
+  const [duplicidadeAberta, setDuplicidadeAberta] = useState(false)
+  const duplicata = possiveisDuplicatas(atual, state.solicitacoes, state.duplicidadesIgnoradas)[0]
   const conflitos = detectarConflitosSala(state.solicitacoes, state.bufferMontagemMin, state.bufferDesmontagemMin)
     .filter((c) => c.aId === atual.id || c.bId === atual.id)
   const interno = sessao.papel !== 'solicitante'
@@ -104,9 +110,10 @@ export function DetailDrawer({ item, onClose, pagina = false }: { item: Solicita
           </div>
         )}
         <h2>{atual.nomeEvento}</h2>
-        <p className="muted">{STATUS_LABEL[atual.status]} · {atual.tipo}{atual.ehFormatura ? ' · Formatura' : ''} · {atual.campus} · {formatDateBR(atual.data)}</p>
-        {atual.status === 'aguardando_produtor' && <span className="badge orange">Aguardando Produtor(a)</span>}
-        {(atual.status === 'cancelado' || atual.status === 'adiado' || atual.status === 'transferido') && <span className="badge amarelo">{STATUS_LABEL[atual.status]}</span>}
+        <p className="muted" data-testid="subtitulo-evento">{atual.tipo}{atual.ehFormatura ? ' · Formatura' : ''} · {atual.campus} · {formatDateBR(atual.data)}</p>
+        <span className={`badge ${atual.status === 'aguardando_produtor' ? 'orange' : atual.status === 'cancelado' || atual.status === 'adiado' || atual.status === 'transferido' ? 'amarelo' : ''}`} data-testid="status-evento">{STATUS_LABEL[atual.status]}</span>
+        {interno && <AlocarTecnicos evento={atual} />}
+        {interno && atual.localId && <IndicadorLimpezaLocal localId={atual.localId} referencia={atual} />}
 
         {interno && (
           <div className="row" style={{ marginTop: 14 }}>
@@ -117,7 +124,8 @@ export function DetailDrawer({ item, onClose, pagina = false }: { item: Solicita
         )}
 
         {aba === 'evento' && (
-          <>
+          <div className={pagina ? 'evento-pagina-grid' : undefined}>
+          <div className={pagina ? 'evento-col-principal' : undefined}>
             <div className="stack" style={{ marginTop: 16 }}>
               <div><strong>Campus / local</strong><div>{atual.campus} · {atual.localNome}</div></div>
               <div><strong>Nº Controle / ID da reserva</strong><div data-testid="id-reserva-evento">{atual.reservaId ? `[${atual.reservaId}]` : 'Ainda não informado'}{atual.controleNumero ? ` · Controle ${atual.controleNumero}` : ''}</div></div>
@@ -134,7 +142,7 @@ export function DetailDrawer({ item, onClose, pagina = false }: { item: Solicita
               <div><strong>Reserva / tramitação</strong><div>{state.pessoas.find((p) => p.id === atual.reservaTramitacaoId)?.apelido || 'A definir'}</div></div>
               <div><strong>Produtor(a) / Técnico Responsável</strong><div>{state.pessoas.find((p) => p.id === atual.produtorResponsavelId)?.nome || 'A definir'}{atual.tecnicoResponsavelId ? ` · ${state.pessoas.find((p) => p.id === atual.tecnicoResponsavelId)?.apelido}` : ''}</div></div>
               <div><strong>Nível de acompanhamento</strong><div>{atual.nivelAcompanhamento || '—'}</div></div>
-              <div><strong>Operação do dia</strong><div>{atual.equipeExecucaoIds.map((id) => state.pessoas.find((p) => p.id === id)?.apelido).filter(Boolean).join(', ') || 'Definido na escala'}</div></div>
+              {!pagina && <div><strong>Operação do dia</strong><div>{atual.equipeExecucaoIds.map((id) => state.pessoas.find((p) => p.id === id)?.apelido).filter(Boolean).join(', ') || 'Definido na escala'}</div></div>}
               <div><strong>Atenção</strong><div>{ATENCAO_LABEL[atual.nivelAtencao]} · janela {atual.janelaAntes}d antes / {atual.janelaDepois}d depois</div></div>
               {atual.motivoDevolucao && <div className="badge orange">Devolvido: {atual.motivoDevolucao}</div>}
             </div>
@@ -370,7 +378,24 @@ export function DetailDrawer({ item, onClose, pagina = false }: { item: Solicita
                 ))}
               </div>
             )}
-          </>
+          </div>
+          {pagina && (
+            <aside className="evento-col-lateral stack" data-testid="evento-coluna-operacao">
+              <div className="card stack">
+                <strong>Equipe / operação</strong>
+                <div><strong>Produtor(a)</strong><div>{state.pessoas.find((p) => p.id === atual.produtorResponsavelId)?.nome || 'A definir'}</div></div>
+                <div><strong>Operação do dia</strong><div data-testid="operacao-dia-evento">{atual.equipeExecucaoIds.map((id) => state.pessoas.find((p) => p.id === id)?.apelido).filter(Boolean).join(', ') || 'Definido na escala'}</div></div>
+              </div>
+              <div className="card stack">
+                <strong>Observações</strong>
+                <div>{atual.horarioObservacao || 'Sem observação de horário.'}</div>
+                {atual.limpezaObs && <div>Limpeza: {atual.limpezaObs}</div>}
+                {atual.mobiliarioObs && <div>Mobiliário: {atual.mobiliarioObs}</div>}
+                {atual.motivoDevolucao && <div>Devolução: {atual.motivoDevolucao}</div>}
+              </div>
+            </aside>
+          )}
+          </div>
         )}
 
         {aba === 'alertas' && interno && (
@@ -380,6 +405,9 @@ export function DetailDrawer({ item, onClose, pagina = false }: { item: Solicita
               <div className="suggest" key={a.id}>
                 <strong>{a.titulo}</strong>
                 <div className="motivo">{a.detalhe}</div>
+                {a.tipo === 'duplicidade' && duplicata && (
+                  <button className="btn secondary" type="button" data-testid="abrir-comparacao-duplicidade" style={{ marginTop: 8 }} onClick={() => setDuplicidadeAberta(true)}>Comparar lado a lado</button>
+                )}
                 {a.tipo === 'limpeza' && (
                   <button className="btn secondary" type="button" style={{ marginTop: 8 }} onClick={() => atualizarSolicitacao(atual.id, {
                     limpezaSolicitada: true,
@@ -453,6 +481,9 @@ export function DetailDrawer({ item, onClose, pagina = false }: { item: Solicita
           ))}
         </div>
       </aside>
+      {duplicidadeAberta && duplicata && (
+        <DuplicidadeModal evento={atual} outro={duplicata} onClose={() => setDuplicidadeAberta(false)} />
+      )}
     </>
   )
 }

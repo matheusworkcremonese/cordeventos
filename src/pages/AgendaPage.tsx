@@ -118,7 +118,7 @@ export function AgendaPage() {
                     <button key={e.id} className={`event-chip ${e.nivelAtencao === 'alta' ? 'alta' : ''} ${e.status === 'aguardando_produtor' ? 'aguardando' : ''} ${destaqueStatus(e.status) ? 'status-alerta' : ''}`} type="button" onClick={() => abrir(e)}>
                       {e.horaInicio} {e.nomeEvento}{e.ehFormatura ? ' · Formatura' : ''}{e.status === 'aguardando_produtor' ? ' · Aguardando Produtor(a)' : ''}
                       {destaqueStatus(e.status) ? ` · ${STATUS_LABEL[e.status]}` : ''}
-                      {alertasDoEvento(e, state.solicitacoes, state.bufferMontagemMin, state.bufferDesmontagemMin, { pessoas: state.pessoas, escala: state.escala }).length ? ' · alerta' : ''}
+                      {alertasDoEvento(e, state.solicitacoes, state.bufferMontagemMin, state.bufferDesmontagemMin, { pessoas: state.pessoas, escala: state.escala, duplicidadesIgnoradas: state.duplicidadesIgnoradas }).length ? ' · alerta' : ''}
                     </button>
                   ))}
                 </div>

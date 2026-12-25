@@ -1,3 +1,4 @@
+import { normalizarItemRider } from './riderVoltagem'
 import { CATEGORIAS_RIDER, type ItemRiderLocal, type Local } from '../types'
 
 function escapar(texto: string): string {
@@ -9,20 +10,22 @@ function escapar(texto: string): string {
 }
 
 export function htmlRiderPdf(local: Local, descricao: string, fotoUrl: string, itens: ItemRiderLocal[]): string {
+  const normalizados = itens.map((item) => normalizarItemRider(item))
   const grupos = CATEGORIAS_RIDER.map((categoria) => {
-    const linhas = itens.filter((item) => item.categoria === categoria)
+    const linhas = normalizados.filter((item) => item.categoria === categoria)
     if (!linhas.length) return ''
     const corpo = linhas.map((item) => `
       <tr>
         <td>${escapar(item.equipamento)}</td>
         <td>${item.quantidade}</td>
+        <td>${escapar(item.voltagem || 'N/A')}</td>
         <td>${escapar(item.especificacao || '—')}</td>
         <td>${escapar(item.observacao || '—')}</td>
       </tr>`).join('')
     return `
       <h2>${escapar(categoria)}</h2>
       <table>
-        <thead><tr><th>Equipamento</th><th>Qtd</th><th>Especificação / Modelo</th><th>Observação</th></tr></thead>
+        <thead><tr><th>Equipamento</th><th>Qtd</th><th>Voltagem</th><th>Especificação / Modelo</th><th>Observação</th></tr></thead>
         <tbody>${corpo}</tbody>
       </table>`
   }).join('')

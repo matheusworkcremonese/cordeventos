@@ -21,7 +21,7 @@ const TITLES: Record<string, string> = {
   '/formaturas': 'Formaturas',
   '/grandes-eventos': 'Grandes Eventos',
   '/relatorios': 'Relatórios',
-  '/cadastros': 'Cadastros',
+  '/cadastros': 'Gestão / Acessos',
 }
 
 const PERFIS_DEMO = [
@@ -144,7 +144,7 @@ export function Layout() {
           {liberado ? <Outlet /> : (
             <div className="card stack" data-testid="acesso-bloqueado">
               <h2>Acesso não liberado</h2>
-              <p>Esta guia não está liberada para o seu e-mail institucional. Use a navegação disponível ou peça ao Coordenador/Gestor em Cadastros → Acessos da Equipe.</p>
+              <p>Esta guia não está liberada para o seu e-mail institucional. Use a navegação disponível ou peça à Coordenação em Gestão / Acessos.</p>
               <button className="btn" type="button" onClick={() => navigate(nav[0]?.to ?? '/inicio')}>Voltar à área permitida</button>
             </div>
           )}

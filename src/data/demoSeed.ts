@@ -187,6 +187,8 @@ export function criarEstadoDemo(): AppState {
       aprovadorCustoEmail: 'locacao@unisinos.br',
       produtorResponsavelId: pessoaId('Brunna'),
       equipeExecucaoIds: [pessoaId('Brunna'), pessoaId('Marcus'), pessoaId('Marlon')],
+      precisaLimpeza: true, limpezaSolicitada: true, limpezaSolicitadaEm: '2027-03-13T22:40:00',
+      limpezaObs: 'Limpeza do anfiteatro solicitada após o espetáculo',
     }),
     base({
       id: 'sol-14', protocolo: 'CE-2027-0014', status: 'aguardando_gestao_academica', tipo: 'Acadêmico',
@@ -274,6 +276,8 @@ export function criarEstadoDemo(): AppState {
     dataFechamentoBanco: '2027-04-30',
     diasBloqueadosBanco: ['2027-04-28', '2027-04-29', '2027-04-30'],
     portaEntrada: 'equipe',
+    locaisRemovidos: [],
+    duplicidadesIgnoradas: [],
     fichasLocal: locaisParaEquipe(locais).filter((l) => l.capacidade >= 40).slice(0, 24).map((l) => fichaLocalPadrao(l)),
     formaturas: [
       {
@@ -283,10 +287,11 @@ export function criarEstadoDemo(): AppState {
         entrada: { ordemChamada: 'Ordem alfabética por curso', protocolo: 'Formandos entram após a mesa' },
         homenagem: { homenageados: 'Paraninfo e patrono', placas: '2 placas', falas: 'Paraninfo e orador' },
         formandos: [
-          { id: 'f1', nome: 'Ana Clara Mendes', status: 'Pendente' },
-          { id: 'f2', nome: 'Bruno Henrique Alves', status: 'Presente' },
-          { id: 'f3', nome: 'Camila Rocha', status: 'Cancelado' },
-          { id: 'f4', nome: 'Diego Martins', status: 'Pendente' },
+          { id: 'f1', nome: 'Ana Clara Mendes', turma: 'Direito A', musica: 'Tema da turma', status: 'Pendente' },
+          { id: 'f2', nome: 'Bruno Henrique Alves', turma: 'Direito B', musica: 'Hino da formatura', status: 'Presente' },
+          { id: 'f3', nome: 'Camila Rocha', turma: 'Direito A', musica: 'Canção do curso', status: 'Cancelado' },
+          { id: 'f4', nome: 'Diego Martins', turma: 'Direito B', musica: 'Marcha acadêmica', status: 'Pendente' },
+          { id: 'f5', nome: 'Elena Souza', turma: 'Direito A', musica: 'Tema livre', status: 'Pendente' },
         ],
       },
     ],

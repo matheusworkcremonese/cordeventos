@@ -1,6 +1,7 @@
 import { assetUrl } from '../lib/assets'
 import { localPorNome } from './catalogs'
-import type { CategoriaRider, FichaLocal, ItemRiderLocal, Local } from '../types'
+import { voltagemPadrao } from '../lib/riderVoltagem'
+import type { CategoriaRider, FichaLocal, ItemRiderLocal, Local, VoltagemRider } from '../types'
 import { CATEGORIAS_RIDER } from '../types'
 
 export function localComFicha(local: Local, fichas: FichaLocal[] | undefined): Local {
@@ -118,8 +119,17 @@ function itemRider(
   quantidade: number,
   especificacao: string,
   observacao = '',
+  voltagem?: VoltagemRider,
 ): ItemRiderLocal {
-  return { id: `${localId}-rider-${indice}`, categoria, equipamento, quantidade, especificacao, observacao }
+  return {
+    id: `${localId}-rider-${indice}`,
+    categoria,
+    equipamento,
+    quantidade,
+    especificacao,
+    observacao,
+    voltagem: voltagem ?? voltagemPadrao(categoria, equipamento),
+  }
 }
 
 export function riderExemplo(local: Local): ItemRiderLocal[] {

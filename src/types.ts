@@ -35,7 +35,7 @@ export const GUIAS_APP: { id: GuiaApp; label: string; rota: string }[] = [
   { id: 'formaturas', label: 'Formaturas', rota: '/formaturas' },
   { id: 'grandes', label: 'Grandes Eventos', rota: '/grandes-eventos' },
   { id: 'relatorios', label: 'Relatórios', rota: '/relatorios' },
-  { id: 'cadastros', label: 'Cadastros', rota: '/cadastros' },
+  { id: 'cadastros', label: 'Gestão / Acessos', rota: '/cadastros' },
 ]
 
 export type StatusFluxo =
@@ -338,12 +338,15 @@ export const CATEGORIAS_RIDER = [
   'Sonorização (PA, mesas, microfones)',
   'Iluminação',
   'Projeção / Vídeo e Telas',
-  'Palco e Energia (220V)',
+  'Palco e Energia',
   'Rede, Transmissão e Streaming',
   'Acessórios e Cabos',
 ] as const
 
 export type CategoriaRider = (typeof CATEGORIAS_RIDER)[number]
+
+export const VOLTAGENS_RIDER = ['110V', '220V', 'Bivolt', 'N/A'] as const
+export type VoltagemRider = (typeof VOLTAGENS_RIDER)[number]
 
 export interface ItemRiderLocal {
   id: string
@@ -352,6 +355,7 @@ export interface ItemRiderLocal {
   quantidade: number
   especificacao: string
   observacao: string
+  voltagem?: VoltagemRider
 }
 
 export interface FichaLocal {
@@ -366,9 +370,13 @@ export interface FichaLocal {
   relatorios: RelatorioLocal[]
 }
 
+export type OrdenacaoFormandos = 'nome' | 'turma' | 'turma_nome'
+
 export interface FormandoFormatura {
   id: string
   nome: string
+  turma: string
+  musica: string
   status: StatusFormando
 }
 
@@ -460,6 +468,8 @@ export interface AppState {
   fichasLocal: FichaLocal[]
   formaturas: ControleFormatura[]
   grandesEventos: ControleGrandeEvento[]
+  locaisRemovidos?: string[]
+  duplicidadesIgnoradas?: string[]
 }
 
 export const STATUS_LABEL: Record<StatusFluxo, string> = {

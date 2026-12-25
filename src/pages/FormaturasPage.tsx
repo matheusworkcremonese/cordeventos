@@ -3,7 +3,8 @@ import { formatDateBR } from '../lib/dates'
 import { podeVerFormatura } from '../lib/visibilidade'
 import { atualizarFormatura } from '../services/store'
 import { useAppState, useSessao } from '../hooks/useStore'
-import type { ControleFormatura, StatusFormando } from '../types'
+import { completarFormando, ordenarFormandos, ROTULO_ORDENACAO_FORMANDOS } from '../lib/formandos'
+import type { ControleFormatura, OrdenacaoFormandos, StatusFormando } from '../types'
 
 const VAZIA = (solicitacaoId: string): ControleFormatura => ({
   solicitacaoId,
@@ -14,12 +15,6 @@ const VAZIA = (solicitacaoId: string): ControleFormatura => ({
   formandos: [],
 })
 
-const PROXIMO: Record<StatusFormando, StatusFormando> = {
-  Pendente: 'Presente',
-  Presente: 'Cancelado',
-  Cancelado: 'Pendente',
-}
-
 export function FormaturasPage() {
   const state = useAppState()
   const sessao = useSessao()
@@ -28,14 +23,20 @@ export function FormaturasPage() {
   const evento = lista.find((s) => s.id === aberta) ?? lista[0]
   const controle = state.formaturas.find((f) => f.solicitacaoId === evento?.id) ?? (evento ? VAZIA(evento.id) : null)
   const [novo, setNovo] = useState('')
+  const [novaTurma, setNovaTurma] = useState('')
+  const [novaMusica, setNovaMusica] = useState('')
+  const [ordem, setOrdem] = useState<OrdenacaoFormandos>('nome')
 
   if (!podeVerFormatura(sessao)) return <p>A guia Formaturas é restrita aos produtores designados e à Coordenação/Gestão.</p>
   if (!evento || !controle) return <p>Nenhuma formatura na agenda.</p>
 
+  const formandos = controle.formandos.map((item) => completarFormando(item))
+  const formandosOrdenados = ordenarFormandos(formandos, ordem)
+  const turmas = Array.from(new Set(formandos.map((f) => f.turma).filter(Boolean)))
   const contagem = {
-    Presente: controle.formandos.filter((f) => f.status === 'Presente').length,
-    Cancelado: controle.formandos.filter((f) => f.status === 'Cancelado').length,
-    Pendente: controle.formandos.filter((f) => f.status === 'Pendente').length,
+    Presente: formandos.filter((f) => f.status === 'Presente').length,
+    Cancelado: formandos.filter((f) => f.status === 'Cancelado').length,
+    Pendente: formandos.filter((f) => f.status === 'Pendente').length,
   }
 
   function gravar(patch: Partial<ControleFormatura>) {
@@ -80,27 +81,52 @@ export function FormaturasPage() {
       </div>
       <div className="card stack" data-testid="formandos-formatura">
         <h2>Confirmação de formandos</h2>
+        <p className="muted">Várias turmas podem colar juntas na mesma cerimônia. {turmas.length ? `Turmas: ${turmas.join(', ')}.` : ''}</p>
         <div className="row">
           <span className="badge green">Presente {contagem.Presente}</span>
           <span className="badge red">Cancelado {contagem.Cancelado}</span>
           <span className="badge">Pendente {contagem.Pendente}</span>
+          <label className="muted" htmlFor="ordenar-formandos">Ordenar</label>
+          <select id="ordenar-formandos" data-testid="ordenar-formandos" value={ordem} onChange={(e) => setOrdem(e.target.value as OrdenacaoFormandos)}>
+            {(Object.keys(ROTULO_ORDENACAO_FORMANDOS) as OrdenacaoFormandos[]).map((modo) => (
+              <option key={modo} value={modo}>{ROTULO_ORDENACAO_FORMANDOS[modo]}</option>
+            ))}
+          </select>
         </div>
-        {controle.formandos.map((formando) => (
-          <div key={formando.id} className="row" style={{ justifyContent: 'space-between' }}>
-            <span>{formando.nome}</span>
-            <button className="btn secondary" type="button" data-testid={`formando-${formando.id}`} onClick={() => gravar({
-              formandos: controle.formandos.map((f) => f.id === formando.id ? { ...f, status: PROXIMO[f.status] } : f),
-            })}>{formando.status}</button>
-          </div>
-        ))}
-        <div className="row">
-          <input value={novo} onChange={(e) => setNovo(e.target.value)} placeholder="Nome do formando" />
-          <button className="btn" type="button" onClick={() => {
-            if (!novo.trim()) return
-            gravar({ formandos: [...controle.formandos, { id: crypto.randomUUID(), nome: novo.trim(), status: 'Pendente' }] })
-            setNovo('')
-          }}>Adicionar formando</button>
+        <div className="table-wrap">
+          <table data-testid="tabela-formandos">
+            <thead><tr><th>Nome do formando</th><th>Turma</th><th>Música</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+              {formandosOrdenados.map((formando) => (
+                <tr key={formando.id} data-testid={`formando-linha-${formando.id}`}>
+                  <td><input data-testid={`formando-nome-${formando.id}`} value={formando.nome} onChange={(e) => gravar({ formandos: formandos.map((f) => f.id === formando.id ? { ...f, nome: e.target.value } : f) })} /></td>
+                  <td><input data-testid={`formando-turma-${formando.id}`} value={formando.turma} onChange={(e) => gravar({ formandos: formandos.map((f) => f.id === formando.id ? { ...f, turma: e.target.value } : f) })} /></td>
+                  <td><input data-testid={`formando-musica-${formando.id}`} value={formando.musica} onChange={(e) => gravar({ formandos: formandos.map((f) => f.id === formando.id ? { ...f, musica: e.target.value } : f) })} /></td>
+                  <td>
+                    <select data-testid={`formando-${formando.id}`} value={formando.status} onChange={(e) => gravar({ formandos: formandos.map((f) => f.id === formando.id ? { ...f, status: e.target.value as StatusFormando } : f) })}>
+                      <option>Pendente</option>
+                      <option>Presente</option>
+                      <option>Cancelado</option>
+                    </select>
+                  </td>
+                  <td><button className="btn secondary" type="button" data-testid={`remover-formando-${formando.id}`} onClick={() => gravar({ formandos: formandos.filter((f) => f.id !== formando.id) })}>Remover</button></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
+        <div className="grid-3">
+          <div className="field"><label>Nome do formando</label><input data-testid="novo-formando-nome" value={novo} onChange={(e) => setNovo(e.target.value)} placeholder="Nome do formando" /></div>
+          <div className="field"><label>Turma</label><input data-testid="novo-formando-turma" value={novaTurma} onChange={(e) => setNovaTurma(e.target.value)} placeholder="Turma" /></div>
+          <div className="field"><label>Música</label><input data-testid="novo-formando-musica" value={novaMusica} onChange={(e) => setNovaMusica(e.target.value)} placeholder="Música" /></div>
+        </div>
+        <button className="btn" type="button" data-testid="adicionar-formando" onClick={() => {
+          if (!novo.trim()) return
+          gravar({ formandos: [...formandos, { id: crypto.randomUUID(), nome: novo.trim(), turma: novaTurma.trim(), musica: novaMusica.trim(), status: 'Pendente' }] })
+          setNovo('')
+          setNovaTurma('')
+          setNovaMusica('')
+        }}>Adicionar formando</button>
       </div>
     </div>
   )

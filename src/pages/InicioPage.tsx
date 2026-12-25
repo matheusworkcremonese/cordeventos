@@ -182,7 +182,7 @@ export function InicioPage() {
                 itens={eventosProdutor(sessao, solicitacoesCampus)}
                 vazio="Nenhum evento direcionado a você."
                 extra={(evento) => {
-                  const alertas = alertasDoEvento(evento, state.solicitacoes, state.bufferMontagemMin, state.bufferDesmontagemMin, { pessoas: state.pessoas, escala: state.escala })
+                  const alertas = alertasDoEvento(evento, state.solicitacoes, state.bufferMontagemMin, state.bufferDesmontagemMin, { pessoas: state.pessoas, escala: state.escala, duplicidadesIgnoradas: state.duplicidadesIgnoradas })
                   return `${STATUS_LABEL[evento.status]}${alertas.length ? ` · ${alertas.length} alerta(s)` : ''}`
                 }}
                 onAbrir={setAberto}

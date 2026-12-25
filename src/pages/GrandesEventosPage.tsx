@@ -3,6 +3,7 @@ import { formatDateBR } from '../lib/dates'
 import { ehGrandeEvento, podeVerGrandesEventos } from '../lib/visibilidade'
 import { atualizarGrandeEvento } from '../services/store'
 import { useAppState, useSessao } from '../hooks/useStore'
+import { exportarGrandeEventoPdf } from '../lib/grandeEventoPdf'
 import type { ControleGrandeEvento } from '../types'
 
 const VAZIO = (solicitacaoId: string): ControleGrandeEvento => ({ solicitacaoId, orcamentos: [], rms: [], emails: [] })
@@ -35,8 +36,13 @@ export function GrandesEventosPage() {
         ))}
       </div>
       <div className="card">
-        <h2>{evento.nomeEvento}</h2>
-        <p className="muted">{formatDateBR(evento.data)} · {evento.localNome} · público {evento.publicoEstimado}</p>
+        <div className="row" style={{ justifyContent: 'space-between' }}>
+          <div>
+            <h2>{evento.nomeEvento}</h2>
+            <p className="muted">{formatDateBR(evento.data)} · {evento.localNome} · público {evento.publicoEstimado}</p>
+          </div>
+          <button className="btn" type="button" data-testid="exportar-grande-evento-pdf" onClick={() => exportarGrandeEventoPdf(evento, controle, state.pessoas)}>Exportar PDF</button>
+        </div>
       </div>
       <section className="card stack" data-testid="bloco-orcamentos">
         <div className="row" style={{ justifyContent: 'space-between' }}>

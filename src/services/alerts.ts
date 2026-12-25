@@ -1,6 +1,8 @@
 import { detectarConflitosSala } from '../lib/conflicts'
 import { statusDoDia } from '../lib/jornada'
 import { solicitanteInformaCentroCusto } from '../lib/workflow'
+import { duplicidadeIgnorada } from '../lib/duplicidade'
+import { statusLimpezaLocal, TEXTO_LIMPEZA_NECESSARIA } from '../lib/limpezaLocal'
 import type { EscalaDia, Pessoa, Solicitacao } from '../types'
 
 export type TipoAlerta =
@@ -25,6 +27,7 @@ export interface AlertaEvento {
 export interface ContextoAlertas {
   pessoas?: Pessoa[]
   escala?: EscalaDia[]
+  duplicidadesIgnoradas?: string[]
 }
 
 const CAMPOS_RELATORIO: { key: keyof Solicitacao | 'localConfirmado'; label: string; falta: (s: Solicitacao) => boolean }[] = [
@@ -59,9 +62,10 @@ function parecido(a: string, b: string): boolean {
   return inter >= Math.min(sa.size, sb.size) && inter >= 2
 }
 
-export function possiveisDuplicatas(evento: Solicitacao, todos: Solicitacao[]): Solicitacao[] {
+export function possiveisDuplicatas(evento: Solicitacao, todos: Solicitacao[], ignoradas?: string[]): Solicitacao[] {
   return todos.filter((outro) => {
     if (outro.id === evento.id || outro.status === 'cancelado' || evento.status === 'cancelado') return false
+    if (duplicidadeIgnorada(ignoradas, evento.id, outro.id)) return false
     if (outro.data !== evento.data) return false
     const mesmoTitulo = parecido(evento.nomeEvento, outro.nomeEvento)
     const mesmoPedido = evento.solicitanteEmail === outro.solicitanteEmail && evento.localId === outro.localId && evento.horaInicio === outro.horaInicio
@@ -104,7 +108,7 @@ export function alertasDoEvento(
       detalhe: conflitos[0].motivo,
     })
   }
-  const dups = possiveisDuplicatas(evento, todos)
+  const dups = possiveisDuplicatas(evento, todos, ctx.duplicidadesIgnoradas)
   if (dups.length) {
     alertas.push({
       id: `${evento.id}-dup`,
@@ -114,13 +118,16 @@ export function alertasDoEvento(
       detalhe: dups.map((d) => `${d.protocolo} · ${d.nomeEvento}`).join('; '),
     })
   }
-  if (evento.precisaLimpeza && !evento.limpezaSolicitada) {
+  const limpezaLocal = evento.localId ? statusLimpezaLocal(evento.localId, todos, evento) : null
+  if ((evento.precisaLimpeza && !evento.limpezaSolicitada) || (limpezaLocal && !limpezaLocal.limpo && limpezaLocal.ultimoEvento)) {
     alertas.push({
       id: `${evento.id}-limpeza`,
       eventoId: evento.id,
       tipo: 'limpeza',
-      titulo: 'Limpeza pendente',
-      detalhe: 'O espaço precisa de limpeza e a solicitação ainda não foi feita.',
+      titulo: limpezaLocal && !limpezaLocal.limpo && limpezaLocal.ultimoEvento ? TEXTO_LIMPEZA_NECESSARIA : 'Limpeza pendente',
+      detalhe: limpezaLocal && !limpezaLocal.limpo && limpezaLocal.ultimoEvento
+        ? `Não há solicitação de limpeza após o último evento em ${evento.localNome} (${limpezaLocal.ultimoEvento.protocolo}).`
+        : 'O espaço precisa de limpeza e a solicitação ainda não foi feita.',
     })
   }
   if (evento.precisaMobiliario && !evento.mobiliarioSolicitado) {

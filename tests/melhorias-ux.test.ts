@@ -128,5 +128,7 @@ describe('layout do Início e rider estruturado', () => {
     expect(html).toContain('Anfiteatro Padre Werner')
     expect(html).toContain('Sonorização (PA, mesas, microfones)')
     expect(html).toContain('Sistema PA line array')
+    expect(html).toContain('Palco e Energia')
+    expect(html).not.toContain('Palco e Energia (220V)')
   })
 })

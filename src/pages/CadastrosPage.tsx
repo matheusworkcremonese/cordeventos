@@ -9,6 +9,18 @@ import { horarioPadraoBase } from '../lib/jornada'
 import { guiasPadrao } from '../lib/acesso'
 import { HorarioPadraoEditor } from '../components/HorarioPadraoEditor'
 
+const DESCRICAO_GUIA: Record<GuiaApp, string> = {
+  solicitar: 'Enviar e acompanhar pedidos de evento.',
+  fila: 'Ver a fila e o andamento dos eventos.',
+  agenda: 'Consultar a agenda dos espaços.',
+  escala: 'Ver a escala da equipe.',
+  locais: 'Abrir fichas técnicas dos espaços.',
+  formaturas: 'Acompanhar formaturas designadas.',
+  grandes: 'Acompanhar grandes eventos designados.',
+  relatorios: 'Consultar relatórios do setor.',
+  cadastros: 'Gerir acessos da equipe.',
+}
+
 export function CadastrosPage() {
   const state = useAppState()
   const sessao = useSessao()
@@ -24,7 +36,7 @@ export function CadastrosPage() {
   const [novoNome, setNovoNome] = useState('')
   const [novoPapel, setNovoPapel] = useState<Papel>('produtor')
   const acesso = state.pessoas.find((p) => p.id === acessoId) ?? null
-  if (!podeVerCadastros(sessao)) return <p>Acesso restrito ao Coordenador/Gestor.</p>
+  if (!podeVerCadastros(sessao)) return <p data-testid="acesso-gestao-bloqueado">Acesso restrito à Coordenação e acima.</p>
 
   function toggleGuia(pessoa: Pessoa, guia: GuiaApp) {
     const atual = pessoa.guiasLiberadas.includes(guia)
@@ -34,7 +46,11 @@ export function CadastrosPage() {
   }
 
   return (
-    <div className="stack">
+    <div className="stack" data-testid="pagina-gestao-acessos">
+      <div>
+        <h2>Gestão / Acessos</h2>
+        <p className="muted">Área restrita à Coordenação e acima. Libere guias e permissões com nomes claros para a equipe.</p>
+      </div>
       <div className="kpi-grid">
         <div className="kpi"><span className="muted">Equipe</span><strong>{catalogs.equipe.filter((p) => p.papel !== 'solicitante' && p.papel !== 'gestao_academica').length}</strong></div>
         <div className="kpi"><span className="muted">Locais</span><strong>{catalogs.locais.length}</strong></div>
@@ -302,20 +318,31 @@ export function CadastrosPage() {
               <span className="help">Padrão CLT: 1 domingo/mês para homens e 2 para mulheres.</span>
             </div>
             {statusDe(acesso) !== 'ativo' && <p className="muted">{rotuloAcesso(acesso, state.pessoas)}. As guias voltam ao encerrar férias ou permanecem revogadas após o desligamento.</p>}
-            <div className="row">
-              {GUIAS_APP.map((g) => (
-                <label key={g.id}>
-                  <input type="checkbox" disabled={statusDe(acesso) !== 'ativo'} checked={acesso.guiasLiberadas.includes(g.id)} onChange={() => toggleGuia(state.pessoas.find((p) => p.id === acesso.id) ?? acesso, g.id)} /> {g.label}
+            <div className="stack" data-testid="guias-liberadas">
+              <strong>Guias liberadas</strong>
+              <p className="muted">Marque as telas que esta pessoa pode abrir no menu.</p>
+              {GUIAS_APP.filter((g) => g.id !== 'cadastros').map((g) => (
+                <label key={g.id} className="permissao-linha">
+                  <input type="checkbox" disabled={statusDe(acesso) !== 'ativo'} checked={acesso.guiasLiberadas.includes(g.id)} onChange={() => toggleGuia(state.pessoas.find((p) => p.id === acesso.id) ?? acesso, g.id)} />
+                  <span>
+                    <strong>{g.label}</strong>
+                    <span className="muted">{DESCRICAO_GUIA[g.id]}</span>
+                  </span>
                 </label>
               ))}
+              <p className="muted">Gestão / Acessos fica somente com a Coordenação e acima.</p>
             </div>
-            <label><input type="checkbox" disabled={statusDe(acesso) !== 'ativo'} checked={acesso.gerenciaAcessos} onChange={(e) => atualizarPessoa(acesso.id, { gerenciaAcessos: e.target.checked })} /> coordenador_gestor (gerencia acessos)</label>
-            <label><input type="checkbox" disabled={statusDe(acesso) !== 'ativo'} checked={acesso.podeDefinirProdutor} onChange={(e) => atualizarPessoa(acesso.id, { podeDefinirProdutor: e.target.checked })} /> pode_definir_produtor</label>
-            <label><input type="checkbox" disabled={statusDe(acesso) !== 'ativo'} checked={acesso.podeTriar} onChange={(e) => atualizarPessoa(acesso.id, { podeTriar: e.target.checked })} /> triagem</label>
-            <label><input type="checkbox" disabled={statusDe(acesso) !== 'ativo'} checked={Boolean(acesso.podeVerBh)} onChange={(e) => atualizarPessoa(acesso.id, { podeVerBh: e.target.checked })} /> pode_ver_bh</label>
-            <label><input type="checkbox" disabled={statusDe(acesso) !== 'ativo'} checked={Boolean(acesso.organizaEscala)} onChange={(e) => atualizarPessoa(acesso.id, { organizaEscala: e.target.checked, podeGerirEscala: e.target.checked || acesso.podeGerirEscala, podeVerBh: e.target.checked ? true : acesso.podeVerBh })} /> organiza_escala</label>
-            <label><input type="checkbox" disabled={statusDe(acesso) !== 'ativo'} checked={Boolean(acesso.designadoFormaturas)} onChange={(e) => atualizarPessoa(acesso.id, { designadoFormaturas: e.target.checked })} /> designado_formaturas</label>
-            <label><input type="checkbox" disabled={statusDe(acesso) !== 'ativo'} checked={Boolean(acesso.designadoGrandesEventos)} onChange={(e) => atualizarPessoa(acesso.id, { designadoGrandesEventos: e.target.checked })} /> designado_grandes_eventos</label>
+            <div className="stack" data-testid="permissoes-acesso">
+              <strong>Permissões</strong>
+              <p className="muted">Defina o que a pessoa pode fazer além de abrir as guias.</p>
+              <label className="permissao-linha"><input type="checkbox" disabled={statusDe(acesso) !== 'ativo'} checked={acesso.gerenciaAcessos} onChange={(e) => atualizarPessoa(acesso.id, { gerenciaAcessos: e.target.checked })} /><span><strong>Gerenciar acessos da equipe</strong><span className="muted">Pode cadastrar pessoas e revisar esta lista. A tela de Gestão continua restrita à Coordenação.</span></span></label>
+              <label className="permissao-linha"><input type="checkbox" disabled={statusDe(acesso) !== 'ativo'} checked={acesso.podeDefinirProdutor} onChange={(e) => atualizarPessoa(acesso.id, { podeDefinirProdutor: e.target.checked })} /><span><strong>Definir produtor responsável</strong><span className="muted">Pode escolher quem planeja o evento na fila Aguardando Produtor(a).</span></span></label>
+              <label className="permissao-linha"><input type="checkbox" disabled={statusDe(acesso) !== 'ativo'} checked={acesso.podeTriar} onChange={(e) => atualizarPessoa(acesso.id, { podeTriar: e.target.checked })} /><span><strong>Fazer triagem dos pedidos</strong><span className="muted">Pode iniciar a triagem e conferir data, local e custos.</span></span></label>
+              <label className="permissao-linha"><input type="checkbox" disabled={statusDe(acesso) !== 'ativo'} checked={Boolean(acesso.podeVerBh)} onChange={(e) => atualizarPessoa(acesso.id, { podeVerBh: e.target.checked })} /><span><strong>Ver banco de horas</strong><span className="muted">Pode consultar o saldo estimado de horas da equipe.</span></span></label>
+              <label className="permissao-linha"><input type="checkbox" disabled={statusDe(acesso) !== 'ativo'} checked={Boolean(acesso.organizaEscala)} onChange={(e) => atualizarPessoa(acesso.id, { organizaEscala: e.target.checked, podeGerirEscala: e.target.checked || acesso.podeGerirEscala, podeVerBh: e.target.checked ? true : acesso.podeVerBh })} /><span><strong>Organizar a escala</strong><span className="muted">Pode montar e ajustar a escala da equipe.</span></span></label>
+              <label className="permissao-linha"><input type="checkbox" disabled={statusDe(acesso) !== 'ativo'} checked={Boolean(acesso.designadoFormaturas)} onChange={(e) => atualizarPessoa(acesso.id, { designadoFormaturas: e.target.checked })} /><span><strong>Cuidar de formaturas</strong><span className="muted">Pode abrir a guia Formaturas e acompanhar a colação.</span></span></label>
+              <label className="permissao-linha"><input type="checkbox" disabled={statusDe(acesso) !== 'ativo'} checked={Boolean(acesso.designadoGrandesEventos)} onChange={(e) => atualizarPessoa(acesso.id, { designadoGrandesEventos: e.target.checked })} /><span><strong>Cuidar de grandes eventos</strong><span className="muted">Pode abrir a guia Grandes Eventos e acompanhar orçamentos e RMs.</span></span></label>
+            </div>
             <button className="btn" type="button" onClick={() => setAcessoId(null)}>Fechar</button>
           </div>
         </>

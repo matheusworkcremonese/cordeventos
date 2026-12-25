@@ -26,6 +26,7 @@ function guiasDaPessoaBase(pessoa: Pessoa): GuiaApp[] {
   if (podeVerFormatura(pessoa) && !atuais.includes('formaturas')) atuais.push('formaturas')
   if (podeVerGrandesEventos(pessoa) && !atuais.includes('grandes')) atuais.push('grandes')
   return atuais.filter((guia) => {
+    if (guia === 'cadastros') return pessoa.papel === 'coordenador'
     if (guia === 'locais') return podeVerLocaisTecnica(pessoa)
     if (guia === 'formaturas') return podeVerFormatura(pessoa)
     if (guia === 'grandes') return podeVerGrandesEventos(pessoa)
@@ -76,6 +77,7 @@ export function podeAcessarRota(pessoa: Pessoa, pathname: string): boolean {
   if (pathname.startsWith('/locais')) return podeVerLocaisTecnica(pessoa)
   if (pathname.startsWith('/formaturas')) return podeVerFormatura(pessoa)
   if (pathname.startsWith('/grandes-eventos')) return podeVerGrandesEventos(pessoa)
+  if (pathname.startsWith('/cadastros')) return pessoa.papel === 'coordenador'
   const guia = GUIAS_APP.find((g) => pathname.startsWith(g.rota))
   if (!guia) return true
   return guiasDaPessoa(pessoa).includes(guia.id)

@@ -3,7 +3,11 @@ import { fichaLocalPadrao } from '../data/locaisInfo'
 import { localPorId } from '../data/catalogs'
 import { completarAcesso } from '../lib/acesso'
 import { desligarPessoa, encerrarFerias, iniciarFerias, pessoaEfetiva } from '../lib/acessosEquipe'
+import { aplicarSugestaoDuplicidade, ignorarAvisoDuplicidade, sugerirResolucaoDuplicidade } from '../lib/duplicidade'
+import { completarFormando } from '../lib/formandos'
 import { MODELOS_PADRAO } from '../lib/informativos'
+import { marcarLimpezaAposUltimoEvento } from '../lib/limpezaLocal'
+import { normalizarItemRider } from '../lib/riderVoltagem'
 import type { AppState, ControleFormatura, ControleGrandeEvento, FichaLocal, ModeloInformativo, Pessoa, Solicitacao } from '../types'
 
 const KEY = 'cordeventos-v2-state-v6'
@@ -61,12 +65,17 @@ function load(): AppState {
       diasBloqueadosBanco: parsed.diasBloqueadosBanco ?? [],
       portaEntrada: 'equipe',
       fichasLocal: (fichasSalvas ?? criarEstadoDemo().fichasLocal).map((ficha) => {
-        if (ficha.riderItens?.length) return ficha
         const local = localPorId(ficha.localId)
-        return local ? { ...ficha, fotoUrl: ficha.fotoUrl, descricao: ficha.descricao, riderItens: fichaLocalPadrao(local).riderItens } : ficha
+        const riderItens = (ficha.riderItens?.length ? ficha.riderItens : (local ? fichaLocalPadrao(local).riderItens : []))?.map((item) => normalizarItemRider(item))
+        return { ...ficha, riderItens }
       }),
-      formaturas: parsed.formaturas ?? criarEstadoDemo().formaturas,
+      formaturas: (parsed.formaturas ?? criarEstadoDemo().formaturas).map((item) => ({
+        ...item,
+        formandos: item.formandos.map((formando) => completarFormando(formando)),
+      })),
       grandesEventos: parsed.grandesEventos ?? criarEstadoDemo().grandesEventos,
+      locaisRemovidos: parsed.locaisRemovidos ?? [],
+      duplicidadesIgnoradas: parsed.duplicidadesIgnoradas ?? [],
     }
   } catch {
     return criarEstadoDemo()
@@ -204,6 +213,86 @@ export function atualizarFormatura(solicitacaoId: string, patch: Partial<Control
     }]
   state = { ...state, formaturas }
   persist()
+}
+
+export function removerLocal(localId: string) {
+  const atuais = state.locaisRemovidos ?? []
+  if (atuais.includes(localId)) return
+  state = { ...state, locaisRemovidos: [...atuais, localId] }
+  persist()
+}
+
+export function ignorarDuplicidade(idA: string, idB: string) {
+  state = { ...state, duplicidadesIgnoradas: ignorarAvisoDuplicidade(state.duplicidadesIgnoradas, idA, idB) }
+  persist()
+}
+
+export function resolverDuplicidade(idA: string, idB: string, quem: Pessoa) {
+  const a = state.solicitacoes.find((item) => item.id === idA)
+  const b = state.solicitacoes.find((item) => item.id === idB)
+  if (!a || !b) return null
+  const sugestao = sugerirResolucaoDuplicidade(a, b)
+  const quando = new Date().toISOString()
+  state = {
+    ...state,
+    solicitacoes: aplicarSugestaoDuplicidade(state.solicitacoes, sugestao.principal.id, sugestao.duplicado.id, quando, quem),
+    duplicidadesIgnoradas: ignorarAvisoDuplicidade(state.duplicidadesIgnoradas, idA, idB),
+  }
+  persist()
+  return sugestao
+}
+
+export function marcarLimpezaDoLocal(localId: string, referencia?: Pick<Solicitacao, 'id' | 'data' | 'horaInicio'>) {
+  state = {
+    ...state,
+    solicitacoes: marcarLimpezaAposUltimoEvento(state.solicitacoes, localId, new Date().toISOString(), referencia),
+  }
+  persist()
+}
+
+export function alocarTecnicoNoEvento(eventoId: string, tecnicoId: string, quem: Pessoa) {
+  const evento = state.solicitacoes.find((item) => item.id === eventoId)
+  const tecnico = state.pessoas.find((item) => item.id === tecnicoId)
+  if (!evento || !tecnico) return
+  const equipeExecucaoIds = Array.from(new Set([...evento.equipeExecucaoIds, tecnicoId]))
+  atualizarSolicitacao(eventoId, {
+    equipeExecucaoIds,
+    tecnicoResponsavelId: evento.tecnicoResponsavelId || tecnicoId,
+  }, {
+    id: crypto.randomUUID(),
+    quando: new Date().toISOString(),
+    quemId: quem.id,
+    quemNome: quem.nome,
+    acao: 'Técnico',
+    detalhe: `${tecnico.apelido} alocado no evento`,
+  })
+  const dia = getState().escala.find((item) => item.pessoaId === tecnicoId && item.data === evento.data)
+  if (dia) {
+    upsertEscala({ ...dia, eventoIds: Array.from(new Set([...(dia.eventoIds ?? []), eventoId])) })
+  }
+}
+
+export function removerTecnicoDoEvento(eventoId: string, tecnicoId: string, quem: Pessoa) {
+  const evento = getState().solicitacoes.find((item) => item.id === eventoId)
+  const tecnico = getState().pessoas.find((item) => item.id === tecnicoId)
+  if (!evento || !tecnico) return
+  const equipeExecucaoIds = evento.equipeExecucaoIds.filter((id) => id !== tecnicoId)
+  const restantes = equipeExecucaoIds.filter((id) => getState().pessoas.find((p) => p.id === id)?.papel === 'tecnico')
+  atualizarSolicitacao(eventoId, {
+    equipeExecucaoIds,
+    tecnicoResponsavelId: evento.tecnicoResponsavelId === tecnicoId ? restantes[0] : evento.tecnicoResponsavelId,
+  }, {
+    id: crypto.randomUUID(),
+    quando: new Date().toISOString(),
+    quemId: quem.id,
+    quemNome: quem.nome,
+    acao: 'Técnico',
+    detalhe: `${tecnico.apelido} removido do evento`,
+  })
+  const dia = getState().escala.find((item) => item.pessoaId === tecnicoId && item.data === evento.data)
+  if (dia?.eventoIds?.includes(eventoId)) {
+    upsertEscala({ ...dia, eventoIds: dia.eventoIds.filter((id) => id !== eventoId) })
+  }
 }
 
 export function atualizarGrandeEvento(solicitacaoId: string, patch: Partial<ControleGrandeEvento>) {

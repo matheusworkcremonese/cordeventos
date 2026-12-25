@@ -385,7 +385,39 @@ button.week-cell { overflow: visible; }
 .home-topo { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
 .previa-local { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 8px; }
 .previa-local .local-foto { width: min(100%, 360px); max-height: 180px; object-fit: cover; border-radius: 12px; background: #141B40; }
-.evento-pagina { max-width: 980px; }
+.evento-pagina { max-width: 1440px; width: 100%; }
+.evento-pagina-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(280px, 0.85fr);
+  gap: 20px;
+  align-items: start;
+  margin-top: 8px;
+}
+.evento-col-principal, .evento-col-lateral { min-width: 0; }
+.alocar-tecnicos { margin-top: 12px; }
+.indicador-limpo {
+  background: #E8F6EE;
+  color: #1F7A4D;
+  border: 1px solid #B7E0C7;
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-weight: 700;
+}
+.alerta-limpeza-local {
+  background: #FFF1EA;
+  color: #C43A00;
+  border: 1px solid #FE4900;
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+.alerta-limpeza-local p { margin: 6px 0 10px; }
+.modal-duplicidade { width: min(1080px, calc(100% - 24px)); }
+.duplicidade-lado-a-lado { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.permissao-linha { display: flex; gap: 10px; align-items: flex-start; }
+.permissao-linha span { display: flex; flex-direction: column; gap: 2px; }
+@media (max-width: 980px) {
+  .evento-pagina-grid, .duplicidade-lado-a-lado { grid-template-columns: 1fr; }
+}
 .seletor-campus { gap: 6px; }
 .week-cell .muted, .week-cell .abrir-local, .week-cell .horario-diff {
   display: inline-block;

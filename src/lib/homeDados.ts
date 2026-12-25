@@ -95,6 +95,7 @@ export function alertasHome(state: AppState) {
   return alertasDaLista(state.solicitacoes, state.bufferMontagemMin, state.bufferDesmontagemMin, {
     pessoas: state.pessoas,
     escala: state.escala,
+    duplicidadesIgnoradas: state.duplicidadesIgnoradas,
   }).filter((alerta) => tipos.has(alerta.tipo))
 }
 

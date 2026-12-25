@@ -62,7 +62,7 @@ export function FilaPage() {
           </thead>
           <tbody>
             {lista.map((s) => {
-              const alertas = alertasDoEvento(s, state.solicitacoes, state.bufferMontagemMin, state.bufferDesmontagemMin, { pessoas: state.pessoas, escala: state.escala })
+              const alertas = alertasDoEvento(s, state.solicitacoes, state.bufferMontagemMin, state.bufferDesmontagemMin, { pessoas: state.pessoas, escala: state.escala, duplicidadesIgnoradas: state.duplicidadesIgnoradas })
               const destaque = s.status === 'cancelado' || s.status === 'adiado' || s.status === 'transferido'
               return (
               <tr key={s.id} className={`clickable ${destaque ? 'status-alerta' : ''}`} onClick={() => setAberto(s)}>

@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react'
 import { eventoNoCampus, type FiltroCampus } from '../lib/campusPreferencia'
-import { alertasDaLista, type TipoAlerta } from '../services/alerts'
+import { possiveisDuplicatas, alertasDaLista, type TipoAlerta } from '../services/alerts'
+import { useAppState } from '../hooks/useStore'
+import { DuplicidadeModal } from './DuplicidadeModal'
 import type { EscalaDia, Pessoa, Solicitacao } from '../types'
 
 const TIPOS: { id: TipoAlerta | ''; label: string }[] = [
@@ -47,15 +49,17 @@ export function AlertasResumo({
   mostrarVazio?: boolean
   embutido?: boolean
 }) {
+  const state = useAppState()
   const [filtro, setFiltro] = useState<TipoAlerta | ''>('')
   const [expandido, setExpandido] = useState(!recolhidoPorPadrao)
+  const [duplicidade, setDuplicidade] = useState<{ evento: Solicitacao; outro: Solicitacao } | null>(null)
   const eventosCampus = useMemo(
     () => eventos.filter((evento) => eventoNoCampus(evento, campusFiltro)),
     [eventos, campusFiltro],
   )
   const alertas = useMemo(
-    () => alertasDaLista(eventosCampus, bufferMontagemMin, bufferDesmontagemMin, { pessoas, escala }),
-    [eventosCampus, bufferMontagemMin, bufferDesmontagemMin, pessoas, escala],
+    () => alertasDaLista(eventosCampus, bufferMontagemMin, bufferDesmontagemMin, { pessoas, escala, duplicidadesIgnoradas: state.duplicidadesIgnoradas }),
+    [eventosCampus, bufferMontagemMin, bufferDesmontagemMin, pessoas, escala, state.duplicidadesIgnoradas],
   )
   const ordem: Record<TipoAlerta, number> = { duplicidade: 0, limpeza: 1, mobiliario: 2, conflito: 3, aula: 4, operacao: 5, tecnico: 6, montagem: 7, relatorio: 8 }
   const visiveis = (filtro ? alertas.filter((a) => a.tipo === filtro) : alertas)
@@ -63,7 +67,14 @@ export function AlertasResumo({
     .sort((a, b) => ordem[a.tipo] - ordem[b.tipo])
   const mostrarCampus = !campusFiltro
   if (!alertas.length) {
-    return mostrarVazio ? <p className="muted" data-testid="alertas-resumo">Nenhum alerta ativo.</p> : null
+    return (
+      <>
+        {mostrarVazio ? <p className="muted" data-testid="alertas-resumo">Nenhum alerta ativo.</p> : null}
+        {duplicidade && (
+          <DuplicidadeModal evento={duplicidade.evento} outro={duplicidade.outro} onClose={() => setDuplicidade(null)} />
+        )}
+      </>
+    )
   }
 
   const limite = expandido ? Math.max(8, visiveis.length) : 3
@@ -102,7 +113,17 @@ export function AlertasResumo({
           const evento = eventosCampus.find((e) => e.id === a.eventoId)
           const severidade = severidadeAlerta(a.tipo)
           return (
-            <button key={a.id} className={`suggest cell-btn alerta-item ${severidade}`} type="button" data-testid="alerta-item" onClick={() => evento && onAbrir(evento)}>
+            <button key={a.id} className={`suggest cell-btn alerta-item ${severidade}`} type="button" data-testid={a.tipo === 'duplicidade' ? 'alerta-duplicidade' : 'alerta-item'} onClick={() => {
+              if (!evento) return
+              if (a.tipo === 'duplicidade') {
+                const outro = possiveisDuplicatas(evento, state.solicitacoes, state.duplicidadesIgnoradas)[0]
+                if (outro) {
+                  setDuplicidade({ evento, outro })
+                  return
+                }
+              }
+              onAbrir(evento)
+            }}>
               <div className="row alerta-meta">
                 <span className={`badge alerta-severidade ${severidade}`}>{SEVERIDADE_LABEL[severidade]}</span>
                 {mostrarCampus && evento && <span className="badge" data-testid="alerta-campus">{evento.campus}</span>}
@@ -114,6 +135,9 @@ export function AlertasResumo({
           )
         })}
       </div>
+      {duplicidade && (
+        <DuplicidadeModal evento={duplicidade.evento} outro={duplicidade.outro} onClose={() => setDuplicidade(null)} />
+      )}
     </div>
   )
 }

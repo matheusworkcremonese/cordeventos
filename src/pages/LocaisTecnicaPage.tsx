@@ -4,11 +4,13 @@ import { catalogs, localPorId } from '../data/catalogs'
 import { fichaLocalPadrao, infoDoLocal, locaisParaEquipe } from '../data/locaisInfo'
 import { exportarRiderPdf } from '../lib/riderPdf'
 import { podeEditarAbaLocal, podeVerLocaisTecnica } from '../lib/visibilidade'
-import { atualizarFichaLocal } from '../services/store'
+import { atualizarFichaLocal, removerLocal } from '../services/store'
 import { useAppState, useSessao } from '../hooks/useStore'
 import { SeletorCampus } from '../components/SeletorCampus'
+import { IndicadorLimpezaLocal } from '../components/IndicadorLimpezaLocal'
 import { useCampusPreferido } from '../hooks/useCampusPreferido'
-import { CATEGORIAS_RIDER, type AbaLocalTecnica, type CategoriaRider, type FichaLocal, type ItemRiderLocal } from '../types'
+import { normalizarItemRider } from '../lib/riderVoltagem'
+import { CATEGORIAS_RIDER, VOLTAGENS_RIDER, type AbaLocalTecnica, type CategoriaRider, type FichaLocal, type ItemRiderLocal, type VoltagemRider } from '../types'
 
 const ABAS: { id: AbaLocalTecnica; label: string }[] = [
   { id: 'rider', label: 'Rider' },
@@ -25,16 +27,18 @@ export function LocaisTecnicaPage() {
   const sessao = useSessao()
   const [busca, setBusca] = useState('')
   const [campus, setCampus] = useCampusPreferido()
+  const removidos = state.locaisRemovidos ?? []
   const locais = useMemo(() => locaisParaEquipe(catalogs.locais)
     .filter((l) => l.capacidade >= 30)
+    .filter((l) => !removidos.includes(l.id))
     .filter((l) => !campus || l.campus === campus || l.campus === 'Ambos')
-    .filter((l) => !busca || l.nome.toLowerCase().includes(busca.toLowerCase())), [busca, campus])
+    .filter((l) => !busca || l.nome.toLowerCase().includes(busca.toLowerCase())), [busca, campus, removidos])
 
   if (!podeVerLocaisTecnica(sessao)) return <p>Acesso restrito à equipe técnica, produção e coordenação.</p>
 
   if (localId) {
     const local = localPorId(localId) ?? catalogs.locais.find((l) => l.id === localId)
-    if (!local) return <p>Local não encontrado.</p>
+    if (!local || (state.locaisRemovidos ?? []).includes(local.id)) return <p>Local não encontrado.</p>
     return <FichaLocalView localId={local.id} onVoltar={() => navigate('/locais')} />
   }
 
@@ -76,7 +80,9 @@ function FichaLocalView({ localId, onVoltar }: { localId: string; onVoltar: () =
   const [descricao, setDescricao] = useState(ficha.descricao ?? info.descricao)
   const [salvo, setSalvo] = useState(false)
   const [riderSalvo, setRiderSalvo] = useState(false)
-  const riderItens = ficha.riderItens?.length ? ficha.riderItens : fichaLocalPadrao(local).riderItens ?? []
+  const riderItens = (ficha.riderItens?.length ? ficha.riderItens : fichaLocalPadrao(local).riderItens ?? []).map((item) => normalizarItemRider(item))
+  const [confirmarRemocao, setConfirmarRemocao] = useState(false)
+  const podeRemover = sessao.papel === 'coordenador' || sessao.papel === 'tecnico' || sessao.papel === 'responsavel_escala'
 
   function gravar(patch: Partial<FichaLocal>) {
     atualizarFichaLocal(localId, { ...ficha, riderItens, ...patch })
@@ -95,7 +101,26 @@ function FichaLocalView({ localId, onVoltar }: { localId: string; onVoltar: () =
 
   return (
     <div className="stack" data-testid="ficha-local">
-      <button className="btn secondary" type="button" onClick={onVoltar}>Voltar aos locais</button>
+      <div className="acoes-pagina">
+        <button className="btn secondary" type="button" onClick={onVoltar}>Voltar aos locais</button>
+        {podeRemover && (
+          <button className="btn alert" type="button" data-testid="remover-espaco" onClick={() => setConfirmarRemocao(true)}>Remover espaço</button>
+        )}
+      </div>
+      <IndicadorLimpezaLocal localId={localId} />
+      {confirmarRemocao && (
+        <>
+          <div className="drawer-backdrop" onClick={() => setConfirmarRemocao(false)} />
+          <div className="modal stack" data-testid="confirmar-remover-espaco">
+            <h2>Remover espaço</h2>
+            <p>Remover <strong>{local.nome}</strong> da lista de Locais / Técnica? Os eventos já registrados continuam no histórico.</p>
+            <div className="row">
+              <button className="btn alert" type="button" data-testid="confirmar-remover-espaco-btn" onClick={() => { removerLocal(localId); onVoltar() }}>Confirmar remoção</button>
+              <button className="btn secondary" type="button" onClick={() => setConfirmarRemocao(false)}>Cancelar</button>
+            </div>
+          </div>
+        </>
+      )}
       <div className="local-hero">
         <img className="local-foto" src={info.fotoUrl} alt={`Foto de ${local.nome}`} />
         <div>
@@ -151,6 +176,7 @@ function FichaLocalView({ localId, onVoltar }: { localId: string; onVoltar: () =
                     quantidade: 1,
                     especificacao: '',
                     observacao: '',
+                    voltagem: 'N/A',
                   }],
                 })}>Adicionar equipamento</button>
                 <button className="btn secondary" type="button" data-testid="salvar-rider" onClick={() => {
@@ -170,7 +196,7 @@ function FichaLocalView({ localId, onVoltar }: { localId: string; onVoltar: () =
                 <h3>{categoria}</h3>
                 <div className="table-wrap">
                 <table className="rider-tabela">
-                  <thead><tr><th>Categoria</th><th>Equipamento</th><th>Qtd</th><th>Especificação / Modelo</th><th>Observação</th>{podeEditar && <th></th>}</tr></thead>
+                  <thead><tr><th>Categoria</th><th>Equipamento</th><th>Qtd</th><th>Voltagem</th><th>Especificação / Modelo</th><th>Observação</th>{podeEditar && <th></th>}</tr></thead>
                   <tbody>
                     {itens.map((item) => (
                       <tr key={item.id}>
@@ -181,12 +207,17 @@ function FichaLocalView({ localId, onVoltar }: { localId: string; onVoltar: () =
                         ) : item.categoria}</td>
                         <td>{podeEditar ? <input value={item.equipamento} onChange={(e) => atualizarItem(item.id, { equipamento: e.target.value })} /> : item.equipamento}</td>
                         <td>{podeEditar ? <input type="number" value={item.quantidade} onChange={(e) => atualizarItem(item.id, { quantidade: Number(e.target.value) })} /> : item.quantidade}</td>
+                        <td data-testid={`voltagem-${item.id}`}>{podeEditar ? (
+                          <select value={item.voltagem ?? 'N/A'} onChange={(e) => atualizarItem(item.id, { voltagem: e.target.value as VoltagemRider })}>
+                            {VOLTAGENS_RIDER.map((opcao) => <option key={opcao}>{opcao}</option>)}
+                          </select>
+                        ) : (item.voltagem ?? 'N/A')}</td>
                         <td>{podeEditar ? <input value={item.especificacao} onChange={(e) => atualizarItem(item.id, { especificacao: e.target.value })} /> : item.especificacao}</td>
                         <td>{podeEditar ? <input value={item.observacao} onChange={(e) => atualizarItem(item.id, { observacao: e.target.value })} /> : item.observacao}</td>
                         {podeEditar && <td><button className="btn secondary" type="button" onClick={() => gravar({ riderItens: riderItens.filter((atual) => atual.id !== item.id) })}>Remover</button></td>}
                       </tr>
                     ))}
-                    {!itens.length && <tr><td colSpan={podeEditar ? 6 : 5} className="muted">Nenhum item nesta categoria.</td></tr>}
+                    {!itens.length && <tr><td colSpan={podeEditar ? 7 : 6} className="muted">Nenhum item nesta categoria.</td></tr>}
                   </tbody>
                 </table>
                 </div>

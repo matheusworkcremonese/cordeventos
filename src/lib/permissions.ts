@@ -33,7 +33,8 @@ export function podeCriarEvento(pessoa: Pessoa): boolean {
 }
 
 export function podeVerCadastros(pessoa: Pessoa): boolean {
-  return pessoa.papel === 'coordenador' || pessoa.gerenciaAcessos || pessoa.guiasLiberadas?.includes('cadastros')
+  if (pessoa.statusAcesso === 'ferias' || pessoa.statusAcesso === 'desligado' || pessoa.ativo === false) return false
+  return pessoa.papel === 'coordenador'
 }
 
 export function solicitacoesVisiveis(pessoa: Pessoa, lista: Solicitacao[]): Solicitacao[] {
@@ -73,6 +74,6 @@ export function navParaPapel(papel: Papel): { to: string; label: string }[] {
     { to: '/escala', label: 'Escala' },
     { to: '/relatorios', label: 'Relatórios' },
   ]
-  if (papel === 'coordenador') items.push({ to: '/cadastros', label: 'Cadastros' })
+  if (papel === 'coordenador') items.push({ to: '/cadastros', label: 'Gestão / Acessos' })
   return items
 }
