@@ -56,7 +56,7 @@ export function AgendaPage() {
   }
 
   function itensDoDia(dia: string) {
-    return eventosDoDia(dia, eventos)
+    return eventosDoDia(dia, eventos, { incluirCancelados: true })
   }
 
   const [linkCopiado, setLinkCopiado] = useState(false)
@@ -115,10 +115,10 @@ export function AgendaPage() {
                   <strong>{dia.slice(8)}</strong>
                   {feriado && <div className="muted" style={{ fontSize: 11 }}>{feriado.nome}{feriado.abrangencia !== 'todos' ? ` · ${feriado.abrangencia}` : ''}</div>}
                   {doDia.slice(0, 3).map((e) => (
-                    <button key={e.id} className={`event-chip ${e.nivelAtencao === 'alta' ? 'alta' : ''} ${e.status === 'aguardando_produtor' ? 'aguardando' : ''} ${destaqueStatus(e.status) ? 'status-alerta' : ''}`} type="button" onClick={() => abrir(e)}>
-                      {e.horaInicio} {e.nomeEvento}{e.ehFormatura ? ' · Formatura' : ''}{e.status === 'aguardando_produtor' ? ' · Aguardando Produtor(a)' : ''}
-                      {destaqueStatus(e.status) ? ` · ${STATUS_LABEL[e.status]}` : ''}
-                      {alertasDoEvento(e, state.solicitacoes, state.bufferMontagemMin, state.bufferDesmontagemMin, { pessoas: state.pessoas, escala: state.escala, duplicidadesIgnoradas: state.duplicidadesIgnoradas }).length ? ' · alerta' : ''}
+                    <button key={e.id} className={`event-chip ${e.nivelAtencao === 'alta' ? 'alta' : ''} ${e.status === 'aguardando_produtor' ? 'aguardando' : ''} ${destaqueStatus(e.status) ? 'status-alerta' : ''} ${e.status === 'cancelado' ? 'cancelado' : ''}`} type="button" data-testid={e.status === 'cancelado' ? 'evento-cancelado' : undefined} onClick={() => abrir(e)}>
+                      <span className={e.status === 'cancelado' ? 'evento-cancelado-texto' : undefined}>{e.horaInicio} {e.nomeEvento}{e.ehFormatura ? ' · Formatura' : ''}{e.status === 'aguardando_produtor' ? ' · Aguardando Produtor(a)' : ''}</span>
+                      {e.status === 'cancelado' ? <span className="badge red selo-cancelado">Cancelado</span> : destaqueStatus(e.status) ? ` · ${STATUS_LABEL[e.status]}` : ''}
+                      {e.status !== 'cancelado' && alertasDoEvento(e, state.solicitacoes, state.bufferMontagemMin, state.bufferDesmontagemMin, { pessoas: state.pessoas, escala: state.escala, duplicidadesIgnoradas: state.duplicidadesIgnoradas }).length ? ' · alerta' : ''}
                     </button>
                   ))}
                 </div>
@@ -140,7 +140,10 @@ export function AgendaPage() {
                 return (
                   <div key={d} className="week-cell">
                     {items.length ? items.map((e) => (
-                      <button key={e.id} className={`event-chip ${e.status === 'aguardando_produtor' ? 'aguardando' : ''} ${destaqueStatus(e.status) ? 'status-alerta' : ''}`} type="button" onClick={() => abrir(e)}>{e.horaInicio} {e.nomeEvento}{e.status === 'aguardando_produtor' ? ' · Aguardando Produtor(a)' : ''}{destaqueStatus(e.status) ? ` · ${STATUS_LABEL[e.status]}` : ''}</button>
+                      <button key={e.id} className={`event-chip ${e.status === 'aguardando_produtor' ? 'aguardando' : ''} ${destaqueStatus(e.status) ? 'status-alerta' : ''} ${e.status === 'cancelado' ? 'cancelado' : ''}`} type="button" data-testid={e.status === 'cancelado' ? 'evento-cancelado' : undefined} onClick={() => abrir(e)}>
+                        <span className={e.status === 'cancelado' ? 'evento-cancelado-texto' : undefined}>{e.horaInicio} {e.nomeEvento}{e.status === 'aguardando_produtor' ? ' · Aguardando Produtor(a)' : ''}</span>
+                        {e.status === 'cancelado' ? <span className="badge red selo-cancelado">Cancelado</span> : destaqueStatus(e.status) ? ` · ${STATUS_LABEL[e.status]}` : ''}
+                      </button>
                     )) : <span className="muted">Livre</span>}
                   </div>
                 )
@@ -158,12 +161,12 @@ export function AgendaPage() {
               {itensDoDia(cursor).map((e) => {
                 const pai = state.solicitacoes.find((s) => s.id === idEventoPai(e.id)) ?? e
                 return (
-                <tr key={e.id} className={`clickable ${destaqueStatus(pai.status) ? 'status-alerta' : ''}`} onClick={() => abrir(e)}>
-                  <td>{pai.aberturaPortas ? `portas ${pai.aberturaPortas} · ` : ''}{e.montagemInicio || e.horaInicio}–{e.desmontagem || e.horaFim}</td>
-                  <td>{e.nomeEvento}{pai.ehFormatura ? ' · Formatura' : ''}{pai.controleNumero ? ` · Controle ${pai.controleNumero}` : ''}{pai.reservaId ? ` | ID ${pai.reservaId}` : ''}{feriadoEm(e.data, pai.campus) ? ' · feriado' : ''}</td>
+                <tr key={e.id} className={`clickable ${destaqueStatus(pai.status) ? 'status-alerta' : ''} ${pai.status === 'cancelado' ? 'evento-cancelado-linha' : ''}`} data-testid={pai.status === 'cancelado' ? 'evento-cancelado' : undefined} onClick={() => abrir(e)}>
+                  <td className={pai.status === 'cancelado' ? 'evento-cancelado-texto' : undefined}>{pai.aberturaPortas ? `portas ${pai.aberturaPortas} · ` : ''}{e.montagemInicio || e.horaInicio}–{e.desmontagem || e.horaFim}</td>
+                  <td className={pai.status === 'cancelado' ? 'evento-cancelado-texto' : undefined}>{e.nomeEvento}{pai.ehFormatura ? ' · Formatura' : ''}{pai.controleNumero ? ` · Controle ${pai.controleNumero}` : ''}{pai.reservaId ? ` | ID ${pai.reservaId}` : ''}{feriadoEm(e.data, pai.campus) ? ' · feriado' : ''}</td>
                   <td>{pai.campus}</td>
                   <td>{e.localNome}</td>
-                  <td><span className={`badge ${pai.status === 'aguardando_produtor' ? 'orange' : ''} ${destaqueStatus(pai.status) ? 'amarelo' : ''}`}>{STATUS_LABEL[pai.status]}</span></td>
+                  <td><span className={`badge ${pai.status === 'aguardando_produtor' ? 'orange' : ''} ${pai.status === 'cancelado' ? 'red selo-cancelado' : destaqueStatus(pai.status) ? 'amarelo' : ''}`}>{STATUS_LABEL[pai.status]}</span></td>
                   <td>{state.pessoas.find((p) => p.id === pai.produtorResponsavelId)?.apelido ?? '—'}</td>
                   <td>{pai.equipeExecucaoIds.map((id) => state.pessoas.find((p) => p.id === id)?.apelido).filter(Boolean).join(', ') || '—'}</td>
                 </tr>

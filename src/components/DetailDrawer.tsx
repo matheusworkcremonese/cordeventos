@@ -15,7 +15,7 @@ import { MODELOS_PADRAO, montarInformativo } from '../lib/informativos'
 import { useNavigate } from 'react-router-dom'
 import { DiasEventoEditor, separarDias } from './DiasEventoEditor'
 import { diasDoEvento, removerSubatividade } from '../lib/diasEvento'
-import { AlocarTecnicos } from './AlocarTecnicos'
+import { EquipeAlocada } from './EquipeAlocada'
 import { IndicadorLimpezaLocal } from './IndicadorLimpezaLocal'
 import { DuplicidadeModal } from './DuplicidadeModal'
 import { possiveisDuplicatas } from '../services/alerts'
@@ -112,7 +112,7 @@ export function DetailDrawer({ item, onClose, pagina = false }: { item: Solicita
         <h2>{atual.nomeEvento}</h2>
         <p className="muted" data-testid="subtitulo-evento">{atual.tipo}{atual.ehFormatura ? ' · Formatura' : ''} · {atual.campus} · {formatDateBR(atual.data)}</p>
         <span className={`badge ${atual.status === 'aguardando_produtor' ? 'orange' : atual.status === 'cancelado' || atual.status === 'adiado' || atual.status === 'transferido' ? 'amarelo' : ''}`} data-testid="status-evento">{STATUS_LABEL[atual.status]}</span>
-        {interno && <AlocarTecnicos evento={atual} />}
+        {interno && <EquipeAlocada evento={atual} />}
         {interno && atual.localId && <IndicadorLimpezaLocal localId={atual.localId} referencia={atual} />}
 
         {interno && (

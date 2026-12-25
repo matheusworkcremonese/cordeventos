@@ -8,6 +8,7 @@ import { completarFormando } from '../lib/formandos'
 import { MODELOS_PADRAO } from '../lib/informativos'
 import { marcarLimpezaAposUltimoEvento } from '../lib/limpezaLocal'
 import { normalizarItemRider } from '../lib/riderVoltagem'
+import { aplicarAlocacaoEquipe, aplicarRemocaoEquipe, type PapelEquipeEvento } from '../lib/equipeEvento'
 import type { AppState, ControleFormatura, ControleGrandeEvento, FichaLocal, ModeloInformativo, Pessoa, Solicitacao } from '../types'
 
 const KEY = 'cordeventos-v2-state-v6'
@@ -250,49 +251,48 @@ export function marcarLimpezaDoLocal(localId: string, referencia?: Pick<Solicita
   persist()
 }
 
-export function alocarTecnicoNoEvento(eventoId: string, tecnicoId: string, quem: Pessoa) {
+export function alocarPessoaNoEvento(eventoId: string, pessoaId: string, papel: PapelEquipeEvento, quem: Pessoa) {
   const evento = state.solicitacoes.find((item) => item.id === eventoId)
-  const tecnico = state.pessoas.find((item) => item.id === tecnicoId)
-  if (!evento || !tecnico) return
-  const equipeExecucaoIds = Array.from(new Set([...evento.equipeExecucaoIds, tecnicoId]))
-  atualizarSolicitacao(eventoId, {
-    equipeExecucaoIds,
-    tecnicoResponsavelId: evento.tecnicoResponsavelId || tecnicoId,
-  }, {
+  const pessoa = state.pessoas.find((item) => item.id === pessoaId)
+  if (!evento || !pessoa) return
+  atualizarSolicitacao(eventoId, aplicarAlocacaoEquipe(evento, pessoa, papel), {
     id: crypto.randomUUID(),
     quando: new Date().toISOString(),
     quemId: quem.id,
     quemNome: quem.nome,
-    acao: 'Técnico',
-    detalhe: `${tecnico.apelido} alocado no evento`,
+    acao: papel === 'tecnico' ? 'Técnico' : 'Produtor',
+    detalhe: `${pessoa.apelido} alocado no evento`,
   })
-  const dia = getState().escala.find((item) => item.pessoaId === tecnicoId && item.data === evento.data)
+  const dia = getState().escala.find((item) => item.pessoaId === pessoaId && item.data === evento.data)
   if (dia) {
     upsertEscala({ ...dia, eventoIds: Array.from(new Set([...(dia.eventoIds ?? []), eventoId])) })
   }
 }
 
-export function removerTecnicoDoEvento(eventoId: string, tecnicoId: string, quem: Pessoa) {
+export function removerPessoaDoEvento(eventoId: string, pessoaId: string, papel: PapelEquipeEvento, quem: Pessoa) {
   const evento = getState().solicitacoes.find((item) => item.id === eventoId)
-  const tecnico = getState().pessoas.find((item) => item.id === tecnicoId)
-  if (!evento || !tecnico) return
-  const equipeExecucaoIds = evento.equipeExecucaoIds.filter((id) => id !== tecnicoId)
-  const restantes = equipeExecucaoIds.filter((id) => getState().pessoas.find((p) => p.id === id)?.papel === 'tecnico')
-  atualizarSolicitacao(eventoId, {
-    equipeExecucaoIds,
-    tecnicoResponsavelId: evento.tecnicoResponsavelId === tecnicoId ? restantes[0] : evento.tecnicoResponsavelId,
-  }, {
+  const pessoa = getState().pessoas.find((item) => item.id === pessoaId)
+  if (!evento || !pessoa) return
+  atualizarSolicitacao(eventoId, aplicarRemocaoEquipe(evento, pessoaId, papel, getState().pessoas), {
     id: crypto.randomUUID(),
     quando: new Date().toISOString(),
     quemId: quem.id,
     quemNome: quem.nome,
-    acao: 'Técnico',
-    detalhe: `${tecnico.apelido} removido do evento`,
+    acao: papel === 'tecnico' ? 'Técnico' : 'Produtor',
+    detalhe: `${pessoa.apelido} removido do evento`,
   })
-  const dia = getState().escala.find((item) => item.pessoaId === tecnicoId && item.data === evento.data)
+  const dia = getState().escala.find((item) => item.pessoaId === pessoaId && item.data === evento.data)
   if (dia?.eventoIds?.includes(eventoId)) {
     upsertEscala({ ...dia, eventoIds: dia.eventoIds.filter((id) => id !== eventoId) })
   }
+}
+
+export function alocarTecnicoNoEvento(eventoId: string, tecnicoId: string, quem: Pessoa) {
+  alocarPessoaNoEvento(eventoId, tecnicoId, 'tecnico', quem)
+}
+
+export function removerTecnicoDoEvento(eventoId: string, tecnicoId: string, quem: Pessoa) {
+  removerPessoaDoEvento(eventoId, tecnicoId, 'tecnico', quem)
 }
 
 export function atualizarGrandeEvento(solicitacaoId: string, patch: Partial<ControleGrandeEvento>) {

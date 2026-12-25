@@ -319,11 +319,12 @@ function blocosPadraoDoDia(
   return { entrada1, saida1, entrada2, saida2 }
 }
 
-export function eventosDoDia(data: string, eventos: Solicitacao[]): Solicitacao[] {
-  const principais = eventos.filter((e) => e.data === data && e.status !== 'cancelado')
-  const extras = eventos.flatMap((e) => e.status === 'cancelado' ? [] : ocorrenciasExtras(e).filter((dia) => dia.data === data))
+export function eventosDoDia(data: string, eventos: Solicitacao[], opcoes?: { incluirCancelados?: boolean }): Solicitacao[] {
+  const visivel = (evento: Solicitacao) => opcoes?.incluirCancelados || evento.status !== 'cancelado'
+  const principais = eventos.filter((e) => e.data === data && visivel(e))
+  const extras = eventos.flatMap((e) => visivel(e) ? ocorrenciasExtras(e).filter((dia) => dia.data === data) : [])
   const subs = eventos.flatMap((e) => (e.subatividades ?? [])
-    .filter((s) => s.data === data && e.status !== 'cancelado')
+    .filter((s) => s.data === data && visivel(e))
     .map((s) => ({
       ...e,
       id: `${e.id}:${s.id}`,

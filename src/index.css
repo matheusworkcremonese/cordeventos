@@ -207,6 +207,9 @@ tr.clickable:hover { background: #F8FAFD; }
 .event-chip.alta { background: #FFF1EA; color: #C43A00; }
 .event-chip.aguardando { background: #FFF6D8; color: #8A5A00; }
 .event-chip.status-alerta, tr.status-alerta { background: #FFF8E6; }
+.event-chip.cancelado, tr.evento-cancelado-linha { background: #F4F5F8; opacity: 0.72; }
+.evento-cancelado-texto { text-decoration: line-through; }
+.selo-cancelado { margin-left: 6px; font-weight: 700; }
 .week-cell.ferias, tr.ferias { background: #F3F4F6; }
 .week-cell.descanso-alerta, tr.descanso-alerta { box-shadow: inset 0 0 0 1px #FE4900; }
 .entrada-abrir { color: #B42318; font-weight: 700; }

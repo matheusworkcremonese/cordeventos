@@ -4,6 +4,7 @@ import { podeVerFormatura } from '../lib/visibilidade'
 import { atualizarFormatura } from '../services/store'
 import { useAppState, useSessao } from '../hooks/useStore'
 import { completarFormando, ordenarFormandos, ROTULO_ORDENACAO_FORMANDOS } from '../lib/formandos'
+import { exportarFormandosPdf } from '../lib/formandosPdf'
 import type { ControleFormatura, OrdenacaoFormandos, StatusFormando } from '../types'
 
 const VAZIA = (solicitacaoId: string): ControleFormatura => ({
@@ -92,6 +93,7 @@ export function FormaturasPage() {
               <option key={modo} value={modo}>{ROTULO_ORDENACAO_FORMANDOS[modo]}</option>
             ))}
           </select>
+          <button className="btn" type="button" data-testid="exportar-formandos-pdf" onClick={() => exportarFormandosPdf(evento, formandosOrdenados, ordem)}>Exportar PDF</button>
         </div>
         <div className="table-wrap">
           <table data-testid="tabela-formandos">
