@@ -20,6 +20,8 @@ import { dataHojeLocal, filtrarMinhaEscala, folgasPadraoSemana, preencherSemanaC
 import { eventoNoCampus, pessoaNoCampus } from '../lib/campusPreferencia'
 import { alertaSeisDiasSeguidos, resumoDomingosMes } from '../lib/cltEscala'
 import { SeletorCampus } from '../components/SeletorCampus'
+import { AlertasResumo } from '../components/AlertasResumo'
+import { DetailDrawer } from '../components/DetailDrawer'
 import { useCampusPreferido } from '../hooks/useCampusPreferido'
 import { AVISO_BH_TOTVS, podeVerBh, rotuloCodigoEscala } from '../lib/visibilidade'
 import { atualizarSolicitacao, upsertEscala } from '../services/store'
@@ -40,6 +42,7 @@ export function EscalaPage() {
   const [editando, setEditando] = useState<Pessoa | null>(null)
   const [semanaPessoa, setSemanaPessoa] = useState<Pessoa | null>(null)
   const [somenteMinha, setSomenteMinha] = useState(false)
+  const [aberto, setAberto] = useState<Solicitacao | null>(null)
   useEffect(() => {
     if (campus === 'SL' || campus === 'POA') setCampusDia(campus)
   }, [campus])
@@ -104,6 +107,15 @@ export function EscalaPage() {
           Próxima semana (escala da semana anterior) · {semResponsavelProxima.length} sem responsável
         </button>
       </div>
+      <AlertasResumo
+        eventos={eventosCampus}
+        bufferMontagemMin={state.bufferMontagemMin}
+        bufferDesmontagemMin={state.bufferDesmontagemMin}
+        pessoas={state.pessoas}
+        escala={state.escala}
+        onAbrir={setAberto}
+        campusFiltro={campus}
+      />
       <p className="muted">Clique na célula para abrir o dia. O 5x2 alerta; a decisão continua com quem monta a escala.{verBh ? ` Fechamento do banco: ${formatDateBR(state.dataFechamentoBanco)}${bancoBloqueado ? ' · dia bloqueado para tirar banco' : ''}.` : ''}</p>
       {verBh && <span className="badge" data-testid="aviso-bh-totvs">{AVISO_BH_TOTVS}</span>}
 
@@ -272,6 +284,7 @@ export function EscalaPage() {
         {evento && <SugestaoBox evento={evento} sugestoes={sugestoesVisiveis} gestor={gestor} verBh={verBh} sessaoNome={sessao.nome} sessaoId={sessao.id} />}
       </div>
 
+      {aberto && <DetailDrawer item={aberto} onClose={() => setAberto(null)} />}
       {celula && <EscalaDiaModal pessoa={celula.pessoa} data={celula.data} gestor={gestor} verBh={verBh} campusFiltro={campus} onClose={() => setCelula(null)} />}
       {semanaPessoa && (
         <PreencherSemanaModal

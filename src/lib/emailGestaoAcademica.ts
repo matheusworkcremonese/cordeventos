@@ -1,4 +1,5 @@
 import { formatDateBR } from './dates'
+import { textoFornecedores } from './fornecedores'
 import type { Solicitacao } from '../types'
 
 export const EMAIL_GACAD = 'gacad-adm@unisinos.br'
@@ -46,6 +47,8 @@ export function montarEmailGestaoAcademica(evento: Solicitacao): { assunto: stri
     `Horário: ${evento.horaInicio} às ${evento.horaFim}`,
     `Abertura da sala: ${evento.aberturaPortas || texto(respostas.aberturaSala)}`,
     `Público estimado: ${evento.publicoEstimado}`,
+    `Participantes internos: ${evento.participantesInternos ?? '—'}`,
+    `Participantes externos: ${evento.participantesExternos ?? 0}`,
     `Tipo: ${evento.tipo}${evento.ehFormatura ? ' · Formatura' : ''}`,
     '',
     'Montagem/Desmontagem',
@@ -56,7 +59,7 @@ export function montarEmailGestaoAcademica(evento: Solicitacao): { assunto: stri
     texto(respostas.descricao, evento.horarioObservacao || '—'),
     '',
     'Fornecedores',
-    texto(respostas.fornecedores ?? evento.fornecedores),
+    texto(textoFornecedores(respostas.fornecedores ?? evento.fornecedores) || respostas.fornecedoresTexto),
     '',
     'Site/Certificação/Necessidades',
     `Site: ${evento.criarSite ? 'Sim' : 'Não'}`,

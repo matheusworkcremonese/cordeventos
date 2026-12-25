@@ -36,6 +36,7 @@ export function FilaPage() {
         pessoas={state.pessoas}
         escala={state.escala}
         onAbrir={setAberto}
+        campusFiltro={campus}
       />
       <div className="kpi-grid">
         {FILAS.map((f) => (

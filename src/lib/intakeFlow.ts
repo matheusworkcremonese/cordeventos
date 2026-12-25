@@ -9,7 +9,9 @@ import {
   type IntakeField,
 } from '../config/intakeSchema'
 import { localPorNome } from '../data/catalogs'
-import { diffDays, todayISO } from './dates'
+import { precisaAlertaAntecedencia } from './antecedencia'
+import { linhasFornecedores as normalizarLinhasFornecedores } from './fornecedores'
+import { quantidadeInternos, quantidadeOpcional, totalPrevistoParticipantes } from './publicoEvento'
 import { defaultsAtencao, regraAprovacao, solicitanteInformaCentroCusto, validarCentroCustoSolicitante } from './workflow'
 import { exigeCcDiretoNasRespostas, unidadeAcademica } from './centroCustoUnidade'
 import type {
@@ -72,7 +74,7 @@ export function linhasCorpoDocente(value: IntakeValue | undefined): LinhaCorpoDo
 }
 
 export function linhasFornecedores(value: IntakeValue | undefined): LinhaFornecedor[] {
-  return Array.isArray(value) ? value as LinhaFornecedor[] : []
+  return normalizarLinhasFornecedores(value)
 }
 
 function vazio(value: IntakeValue | undefined): boolean {
@@ -107,8 +109,8 @@ export function validarEtapa(step: 1 | 2 | 3 | 4 | 5, answers: IntakeAnswers): s
   if (answers.pessoasPalco !== undefined && answers.pessoasPalco !== '' && Number(answers.pessoasPalco) > 100) {
     return 'A previsão de pessoas no palco não pode passar de 100 ao mesmo tempo.'
   }
-  if (step === 3 && answers.data && diffDays(todayISO(), String(answers.data)) < ANTECEDENCIA_MINIMA_DIAS && !answers.cienteForaPrazo) {
-    return 'A data está com menos de 10 dias. Marque a ciência para continuar.'
+  if (step === 3 && answers.participantesInternos !== undefined && answers.participantesInternos !== '' && quantidadeInternos(answers.participantesInternos) < 1) {
+    return 'Informe o número de participantes internos.'
   }
   if (step === 4) {
     const linhas = linhasProgramacao(answers.programacaoLinhas)
@@ -193,7 +195,7 @@ export function montarSolicitacao(answers: IntakeAnswers, sessao: Pessoa, protoc
     desmontagem: answers.horaDesmontagem ? String(answers.horaDesmontagem) : undefined,
     localId: local.localId,
     localNome: local.localNome,
-    publicoEstimado: Number(answers.publicoEstimado || 0),
+    publicoEstimado: totalPrevistoParticipantes(answers.participantesInternos ?? answers.publicoEstimado, answers.participantesExternos),
     formato: (answers.formato as Formato) || 'Presencial',
     solicitanteId: sessao.papel === 'solicitante' ? sessao.id : 'eq-sol',
     solicitanteNome: String(answers.solicitanteNome || sessao.nome),
@@ -220,7 +222,8 @@ export function montarSolicitacao(answers: IntakeAnswers, sessao: Pessoa, protoc
     subatividades: montarSubatividades(answers),
     promocao: answers.promocao ? String(answers.promocao) : undefined,
     unidadeResponsavel: answers.unidadeResponsavel ? String(answers.unidadeResponsavel) : undefined,
-    participantesExternos: answers.participantesExternos === undefined ? undefined : Number(answers.participantesExternos),
+    participantesInternos: quantidadeInternos(answers.participantesInternos ?? answers.publicoEstimado),
+    participantesExternos: quantidadeOpcional(answers.participantesExternos),
     criarSite: answers.criarSite === 'Sim',
     programacaoEvento: linhasProgramacao(answers.programacaoLinhas),
     corpoDocente: linhasCorpoDocente(answers.corpoDocenteLinhas),
@@ -254,6 +257,7 @@ export function validarEnvio(sol: Solicitacao): string | null {
 }
 
 export function foraDoPrazo(data: string | undefined): boolean {
-  if (!data) return false
-  return diffDays(todayISO(), data) < ANTECEDENCIA_MINIMA_DIAS
+  return precisaAlertaAntecedencia(data)
 }
+
+export { ANTECEDENCIA_MINIMA_DIAS }

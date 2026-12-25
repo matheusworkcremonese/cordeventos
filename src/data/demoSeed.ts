@@ -87,6 +87,7 @@ export function criarEstadoDemo(): AppState {
       centroCusto: 'CC-DGRAD-204', aprovadorCustoNome: 'Paulo Mendes', aprovadorCustoSetor: 'DGRAD',
       aprovadorCustoEmail: 'paulo.mendes@unisinos.br', unidade: 'DGRAD',
       grandeEvento: true, nivelAtencao: 'alta',
+      precisaLimpeza: true, limpezaSolicitada: false, limpezaObs: 'Limpeza do teatro após a Aula Magna',
     }),
     base({
       id: 'sol-05', protocolo: 'CE-2027-0005', status: 'produtor_definido', tipo: 'Cedência',
@@ -98,6 +99,7 @@ export function criarEstadoDemo(): AppState {
       produtorResponsavelId: pessoaId('Produtora POA 1'), tecnicoResponsavelId: pessoaId('Arthur'),
       nivelAcompanhamento: 'Técnico e Produtora',
       grandeEvento: true, nivelAtencao: 'alta',
+      precisaMobiliario: true, mobiliarioSolicitado: false, mobiliarioObs: 'Praticáveis e cadeiras da temporada',
     }),
     base({
       id: 'sol-06', protocolo: 'CE-2027-0006', status: 'confirmado', tipo: 'Acadêmico',
@@ -200,6 +202,8 @@ export function criarEstadoDemo(): AppState {
       aprovadorCustoEmail: 'dmr@unisinos.br',
       produtorResponsavelId: pessoaId('Produtora POA 1'),
       unidade: 'DMR',
+      precisaLimpeza: true, limpezaSolicitada: false, limpezaObs: 'Limpeza após a recepção de calouros',
+      precisaMobiliario: true, mobiliarioSolicitado: false, mobiliarioObs: 'Mesas extras nas salas TEDU',
     }),
     base({
       id: 'sol-16', protocolo: 'CE-2027-0016', status: 'em_triagem', tipo: 'Acadêmico',

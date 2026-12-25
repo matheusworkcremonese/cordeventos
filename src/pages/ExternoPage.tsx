@@ -1,9 +1,14 @@
 import { useState } from 'react'
 import { catalogs } from '../data/catalogs'
 import { locaisParaEquipe } from '../data/locaisInfo'
-import { montarSolicitacaoExterna, validarPedidoExterno, type PedidoExterno } from '../lib/solicitacaoExterna'
+import { AJUDA_FORNECEDORES } from '../lib/fornecedores'
+import { montarSolicitacaoExterna, totalPublicoExterno, validarPedidoExterno, type PedidoExterno } from '../lib/solicitacaoExterna'
+import { capacidadeDoLocal } from '../lib/publicoEvento'
 import { proximoProtocolo, salvarSolicitacao } from '../services/store'
+import { AvisoAntecedencia } from '../components/AvisoAntecedencia'
+import { PainelPublico } from '../components/PainelPublico'
 import { PreviaLocal } from '../components/PreviaLocal'
+import { ResumoAntesEnviar } from '../components/ResumoAntesEnviar'
 import type { Formato } from '../types'
 
 const VAZIO: PedidoExterno = {
@@ -16,11 +21,16 @@ const VAZIO: PedidoExterno = {
   data: '',
   horaInicio: '',
   horaFim: '',
-  publico: 0,
+  publico: '',
+  publicoInterno: '',
   formato: 'Presencial',
   montagem: false,
   montagemDetalhe: '',
   fornecedores: '',
+  fornecedorEmpresa: '',
+  fornecedorFuncionarios: '',
+  fornecedorCpfCnpj: '',
+  fornecedorHorario: '',
   coffee: false,
   observacoes: '',
 }
@@ -30,6 +40,8 @@ export function ExternoPage() {
   const [erro, setErro] = useState('')
   const [protocolo, setProtocolo] = useState('')
   const localEscolhido = catalogs.locais.find((l) => l.nome === pedido.espaco)
+  const capacidade = capacidadeDoLocal(localEscolhido)
+  const total = totalPublicoExterno(pedido)
 
   function set<K extends keyof PedidoExterno>(chave: K, valor: PedidoExterno[K]) {
     setPedido((prev) => ({ ...prev, [chave]: valor }))
@@ -81,10 +93,23 @@ export function ExternoPage() {
           </select>
           {localEscolhido && <PreviaLocal local={localEscolhido} />}
         </div>
-        <div className="field"><label htmlFor="data">Data *</label><input id="data" type="date" value={pedido.data} onChange={(e) => set('data', e.target.value)} /></div>
+        <div className="field">
+          <label htmlFor="data">Data *</label>
+          <input id="data" type="date" value={pedido.data} onChange={(e) => set('data', e.target.value)} />
+        </div>
+        <AvisoAntecedencia datas={[pedido.data]} />
         <div className="field"><label htmlFor="horaInicio">Início *</label><input id="horaInicio" type="time" value={pedido.horaInicio} onChange={(e) => set('horaInicio', e.target.value)} /></div>
         <div className="field"><label htmlFor="horaFim">Término *</label><input id="horaFim" type="time" value={pedido.horaFim} onChange={(e) => set('horaFim', e.target.value)} /></div>
-        <div className="field"><label htmlFor="publico">Estimativa de público *</label><input id="publico" type="number" value={pedido.publico || ''} onChange={(e) => set('publico', Number(e.target.value))} /></div>
+        <div className="field">
+          <label htmlFor="publico">Público externo *</label>
+          <input id="publico" type="number" value={pedido.publico === '' ? '' : pedido.publico} onChange={(e) => set('publico', e.target.value === '' ? '' : Number(e.target.value))} />
+        </div>
+        <div className="field">
+          <label htmlFor="publicoInterno">Público interno</label>
+          <input id="publicoInterno" type="number" value={pedido.publicoInterno === '' || pedido.publicoInterno === undefined ? '' : pedido.publicoInterno} onChange={(e) => set('publicoInterno', e.target.value === '' ? '' : Number(e.target.value))} />
+          <span className="help">Opcional. Se não houver público interno, deixe em branco (será considerado 0).</span>
+        </div>
+        <PainelPublico total={total} capacidade={capacidade} />
         <div className="field">
           <label htmlFor="formato">Formato *</label>
           <select id="formato" value={pedido.formato} onChange={(e) => set('formato', e.target.value as Formato)}>
@@ -103,9 +128,13 @@ export function ExternoPage() {
           </div>
         )}
         <div className="field" style={{ gridColumn: '1 / -1' }}>
-          <label htmlFor="fornecedores">Fornecedores</label>
-          <input id="fornecedores" value={pedido.fornecedores} onChange={(e) => set('fornecedores', e.target.value)} placeholder="Empresa, contato e horário de chegada" />
+          <strong>Fornecedores</strong>
+          <span className="help">{AJUDA_FORNECEDORES}</span>
         </div>
+        <div className="field"><label htmlFor="fornecedorEmpresa">Empresa</label><input id="fornecedorEmpresa" value={pedido.fornecedorEmpresa ?? ''} onChange={(e) => set('fornecedorEmpresa', e.target.value)} /></div>
+        <div className="field"><label htmlFor="fornecedorFuncionarios">Funcionários / equipe</label><input id="fornecedorFuncionarios" value={pedido.fornecedorFuncionarios ?? ''} onChange={(e) => set('fornecedorFuncionarios', e.target.value)} /></div>
+        <div className="field"><label htmlFor="fornecedorCpfCnpj">CPF ou CNPJ</label><input id="fornecedorCpfCnpj" value={pedido.fornecedorCpfCnpj ?? ''} onChange={(e) => set('fornecedorCpfCnpj', e.target.value)} /></div>
+        <div className="field"><label htmlFor="fornecedorHorario">Horário previsto de chegada</label><input id="fornecedorHorario" value={pedido.fornecedorHorario ?? ''} onChange={(e) => set('fornecedorHorario', e.target.value)} /></div>
         <label className="field" style={{ gridColumn: '1 / -1' }}>
           <span><input type="checkbox" checked={pedido.coffee} onChange={(e) => set('coffee', e.target.checked)} /> Coffee break</span>
         </label>
@@ -114,6 +143,19 @@ export function ExternoPage() {
           <textarea id="observacoes" rows={3} value={pedido.observacoes} onChange={(e) => set('observacoes', e.target.value)} />
         </div>
       </div>
+      <ResumoAntesEnviar
+        linhas={[
+          ['Local', `${pedido.espaco || '—'}${capacidade ? ` · ${capacidade} lugares` : ''}`],
+          ['Data / horário', `${pedido.data || '—'} · ${pedido.horaInicio || '—'} às ${pedido.horaFim || '—'}`],
+          ['Público total', String(total)],
+          ['Vínculo externo', pedido.empresa || '—'],
+        ]}
+        passos={[
+          'O protocolo é gerado e o pedido entra em Triagem.',
+          'A equipe de Eventos confirma a disponibilidade do espaço e encaminha orçamento ou contratação quando isso se aplicar.',
+          'Você recebe o retorno por e-mail com a confirmação e o produtor responsável.',
+        ]}
+      />
       {erro && <div className="badge red">{erro}</div>}
       <button className="btn" type="button" onClick={enviar}>Enviar solicitação externa</button>
     </div>

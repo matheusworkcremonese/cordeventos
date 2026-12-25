@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { IntakeField } from '../components/IntakeField'
+import { AvisoAntecedencia } from '../components/AvisoAntecedencia'
+import { PainelPublico } from '../components/PainelPublico'
+import { ResumoAntesEnviar } from '../components/ResumoAntesEnviar'
 import {
   AVISO_ABERTURA,
   DRAFT_KEY,
@@ -12,7 +15,6 @@ import {
 import {
   contextoAprovacao,
   etapaAnterior,
-  foraDoPrazo,
   linhasCorpoDocente,
   linhasProgramacao,
   montarSolicitacao,
@@ -20,6 +22,8 @@ import {
   validarEnvio,
   validarEtapa,
 } from '../lib/intakeFlow'
+import { unidadeAcademica } from '../lib/centroCustoUnidade'
+import { capacidadeDoPedido, localDoPedido, totalPrevistoParticipantes } from '../lib/publicoEvento'
 import { proximoProtocolo, salvarSolicitacao } from '../services/store'
 import { useSessao } from '../hooks/useStore'
 import type { IntakeAnswers, IntakeValue, Solicitacao } from '../types'
@@ -150,15 +154,17 @@ export function SolicitarPage() {
             <div key={field.id} style={{ display: 'contents' }}>
               {titulo && <h3 className="intake-section">{titulo}</h3>}
               <IntakeField field={field} value={answers[field.id]} answers={answers} onChange={setField} />
+              {field.id === 'participantesExternos' && (
+                <PainelPublico
+                  total={totalPrevistoParticipantes(answers.participantesInternos, answers.participantesExternos)}
+                  capacidade={capacidadeDoPedido(answers)}
+                />
+              )}
             </div>
           )
         })}
-        {step === 3 && foraDoPrazo(String(answers.data || '')) && (
-          <label className="field" style={{ gridColumn: '1 / -1' }}>
-            <span>
-              <input type="checkbox" checked={Boolean(answers.cienteForaPrazo)} onChange={(e) => setField('cienteForaPrazo', e.target.checked)} /> Estou ciente de que o pedido está com menos de 10 dias
-            </span>
-          </label>
+        {step === 4 && (
+          <AvisoAntecedencia datas={linhasProgramacao(answers.programacaoLinhas).map((linha) => linha.data)} />
         )}
       </div>
 
@@ -174,25 +180,33 @@ export function SolicitarPage() {
       )}
 
       {step === 5 && (
-        <div className="card stack">
-          <strong>Resumo</strong>
-          <div className="resumo-list">
-            <span>Evento</span><span>{String(answers.nomeEvento || '—')}</span>
-            <span>Quando</span><span>{String(answers.data || '—')} · {String(answers.horaInicio || '—')} às {String(answers.horaFim || '—')}</span>
-            <span>Onde</span><span>{String(answers.campus || '—')} · {rascunho.localNome}</span>
-            <span>Promoção</span><span>{String(answers.promocao || '—')}</span>
-            <span>Site</span><span>{answers.criarSite === 'Sim' ? 'Sim' : 'Não'}</span>
+        <>
+          <ResumoAntesEnviar
+            linhas={[
+              ['Local', `${localDoPedido(answers)?.nome || rascunho.localNome}${capacidadeDoPedido(answers) ? ` · ${capacidadeDoPedido(answers)} lugares` : ''}`],
+              ['Data / horário', `${String(answers.data || '—')} · ${String(answers.horaInicio || '—')} às ${String(answers.horaFim || '—')}`],
+              ['Público total', String(totalPrevistoParticipantes(answers.participantesInternos, answers.participantesExternos))],
+              ['Promoção / CC', `${String(answers.promocao || '—')} · ${unidadeAcademica(String(answers.unidadeResponsavel || '')) ? 'CC solicitado à Gerência Acadêmica na triagem' : String(answers.centroCustosNumeroDescritivo || rascunho.centroCusto || '—')}`],
+            ]}
+            passos={[
+              'O protocolo é gerado e o pedido entra em Triagem.',
+              'A equipe de Eventos confirma a disponibilidade e encaminha Centro de Custo ou orçamento quando isso se aplicar.',
+              'Você recebe o retorno por e-mail com a confirmação e o produtor responsável.',
+            ]}
+          />
+          <div className="card stack">
+            <strong>Planilhas do pedido</strong>
+            <div className="row">
+              <button className="btn secondary" type="button" onClick={() => { void baixar(rascunho, 'resumo') }}>Baixar resumo .xlsx</button>
+              {linhasProgramacao(answers.programacaoLinhas).some((linha) => linha.nome) && (
+                <button className="btn secondary" type="button" onClick={() => { void baixar(rascunho, 'programacao') }}>Baixar programação .xlsx</button>
+              )}
+              {linhasCorpoDocente(answers.corpoDocenteLinhas).some((linha) => linha.nome) && (
+                <button className="btn secondary" type="button" onClick={() => { void baixar(rascunho, 'docente') }}>Baixar corpo docente .xlsx</button>
+              )}
+            </div>
           </div>
-          <div className="row">
-            <button className="btn secondary" type="button" onClick={() => { void baixar(rascunho, 'resumo') }}>Baixar resumo .xlsx</button>
-            {linhasProgramacao(answers.programacaoLinhas).some((linha) => linha.nome) && (
-              <button className="btn secondary" type="button" onClick={() => { void baixar(rascunho, 'programacao') }}>Baixar programação .xlsx</button>
-            )}
-            {linhasCorpoDocente(answers.corpoDocenteLinhas).some((linha) => linha.nome) && (
-              <button className="btn secondary" type="button" onClick={() => { void baixar(rascunho, 'docente') }}>Baixar corpo docente .xlsx</button>
-            )}
-          </div>
-        </div>
+        </>
       )}
 
       {erro && <div className="badge red">{erro}</div>}

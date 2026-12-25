@@ -218,8 +218,7 @@ export interface LinhaCorpoDocente {
 export interface LinhaFornecedor {
   empresa: string
   funcionarios: string
-  rg: string
-  modeloPlaca: string
+  cpfCnpj: string
   horarioChegada: string
 }
 
@@ -290,6 +289,7 @@ export interface Solicitacao {
   checklistFormatura?: Record<string, boolean>
   promocao?: string
   unidadeResponsavel?: string
+  participantesInternos?: number
   participantesExternos?: number
   criarSite?: boolean
   programacaoEvento?: LinhaProgramacao[]

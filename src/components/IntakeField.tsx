@@ -1,12 +1,14 @@
 import { LOCAIS_POA, LOCAIS_SL, PROMOCAO_DESCRITIVOS, TIPOS_PARTICIPACAO, type IntakeField as Campo } from '../config/intakeSchema'
 import { localPorValorFormulario } from '../data/locaisInfo'
 import { PreviaLocal } from './PreviaLocal'
+import { AvisoAntecedencia } from './AvisoAntecedencia'
+import { datasAdicionaisDoTexto } from '../lib/antecedencia'
+import { FORNECEDOR_VAZIO } from '../lib/fornecedores'
 import { linhasCorpoDocente, linhasFornecedores, linhasProgramacao } from '../lib/intakeFlow'
-import type { IntakeAnswers, IntakeValue, LinhaCorpoDocente, LinhaFornecedor, LinhaProgramacao } from '../types'
+import type { IntakeAnswers, IntakeValue, LinhaCorpoDocente, LinhaProgramacao } from '../types'
 
 const PROGRAMACAO_VAZIA: LinhaProgramacao = { nome: '', data: '', inicio: '', fim: '', local: '', palestrante: '', mediador: '' }
 const DOCENTE_VAZIO: LinhaCorpoDocente = { ra: '', nome: '', email: '', tipoParticipacao: '', cargaHoraria: '' }
-const FORNECEDOR_VAZIO: LinhaFornecedor = { empresa: '', funcionarios: '', rg: '', modeloPlaca: '', horarioChegada: '' }
 
 export function opcoesDoCampo(field: Campo, answers: IntakeAnswers): { value: string; label: string }[] {
   if (field.id === 'campus') {
@@ -38,7 +40,7 @@ export function IntakeField({
   if (field.type === 'link') {
     return (
       <div className="field" style={{ gridColumn: '1 / -1' }}>
-        <a href={field.href} target="_blank" rel="noreferrer">{field.label}</a>
+        <a href={field.href} target="_blank" rel="noopener noreferrer" data-testid="link-divulgacao">{field.label}</a>
       </div>
     )
   }
@@ -160,9 +162,8 @@ export function IntakeField({
         {linhas.map((linha, idx) => (
           <div key={idx} className="grid-2 fornecedor-linha">
             <input placeholder="Empresa" value={linha.empresa} onChange={(e) => onChange(field.id, linhas.map((item, i) => i === idx ? { ...item, empresa: e.target.value } : item))} />
-            <input placeholder="Funcionários" value={linha.funcionarios} onChange={(e) => onChange(field.id, linhas.map((item, i) => i === idx ? { ...item, funcionarios: e.target.value } : item))} />
-            <input placeholder="RG" value={linha.rg} onChange={(e) => onChange(field.id, linhas.map((item, i) => i === idx ? { ...item, rg: e.target.value } : item))} />
-            <input placeholder="Modelo / placa" value={linha.modeloPlaca} onChange={(e) => onChange(field.id, linhas.map((item, i) => i === idx ? { ...item, modeloPlaca: e.target.value } : item))} />
+            <input placeholder="Funcionários / equipe" value={linha.funcionarios} onChange={(e) => onChange(field.id, linhas.map((item, i) => i === idx ? { ...item, funcionarios: e.target.value } : item))} />
+            <input placeholder="CPF ou CNPJ" value={linha.cpfCnpj} onChange={(e) => onChange(field.id, linhas.map((item, i) => i === idx ? { ...item, cpfCnpj: e.target.value } : item))} />
             <input placeholder="Horário previsto de chegada" value={linha.horarioChegada} onChange={(e) => onChange(field.id, linhas.map((item, i) => i === idx ? { ...item, horarioChegada: e.target.value } : item))} />
             <button className="btn ghost" type="button" onClick={() => onChange(field.id, linhas.filter((_, i) => i !== idx))}>Remover</button>
           </div>
@@ -206,12 +207,20 @@ export function IntakeField({
           type={field.type}
           value={String(value ?? '')}
           placeholder={field.placeholder}
-          onChange={(e) => onChange(field.id, field.type === 'number' ? Number(e.target.value) : e.target.value)}
+          onChange={(e) => onChange(field.id, field.type === 'number'
+            ? (e.target.value === '' && (field.id === 'participantesInternos' || field.id === 'participantesExternos') ? '' : Number(e.target.value))
+            : e.target.value)}
         />
       )}
       {field.help && <span className="help">{field.help}</span>}
       {field.id === 'promocao' && value && PROMOCAO_DESCRITIVOS[String(value)] && (
-        <span className="help" data-testid="promocao-descritivo">{PROMOCAO_DESCRITIVOS[String(value)]}</span>
+        <div className="callout-promocao" data-testid="promocao-descritivo">{PROMOCAO_DESCRITIVOS[String(value)]}</div>
+      )}
+      {(field.id === 'data' || field.id === 'dataMontagem' || field.id === 'dataDesmontagem') && (
+        <AvisoAntecedencia datas={[String(value ?? '')]} />
+      )}
+      {field.id === 'maisDatasHorarios' && (
+        <AvisoAntecedencia datas={datasAdicionaisDoTexto(String(value ?? ''))} />
       )}
     </div>
   )

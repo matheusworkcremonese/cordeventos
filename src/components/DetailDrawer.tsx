@@ -125,7 +125,8 @@ export function DetailDrawer({ item, onClose, pagina = false }: { item: Solicita
               <div><strong>Abertura de portas</strong><div>{atual.aberturaPortas || '—'}</div></div>
               <div><strong>Montagem / desmontagem</strong><div>{atual.montagemInicio || '—'} · {atual.desmontagem || '—'}</div></div>
               {atual.horarioObservacao && <div><strong>Observação de horário</strong><div>{atual.horarioObservacao}</div></div>}
-              <div><strong>Público</strong><div>{atual.publicoEstimado} · {atual.formato}</div></div>
+              <div><strong>Público</strong><div>{atual.publicoEstimado} · {atual.formato}{atual.participantesInternos !== undefined || atual.participantesExternos !== undefined ? ` · internos ${atual.participantesInternos ?? '—'} · externos ${atual.participantesExternos ?? 0}` : ''}</div></div>
+              {atual.fornecedores?.length ? <div><strong>Fornecedores</strong><div>{atual.fornecedores.map((item) => `${item.empresa || 'Fornecedor'}${item.cpfCnpj ? ` · CPF ou CNPJ ${item.cpfCnpj}` : ''}${item.horarioChegada ? ` · chegada ${item.horarioChegada}` : ''}`).join('; ')}</div></div> : null}
               <div><strong>Solicitante</strong><div>{atual.solicitanteNome} · {atual.solicitanteEmail}</div></div>
               <div><strong>Unidade demandante</strong><div>{atual.unidade || '—'}</div></div>
               <div><strong>Centro de Custo</strong><div>{atual.centroCusto || 'Ainda não informado'}</div></div>

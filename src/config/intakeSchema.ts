@@ -59,7 +59,7 @@ export const ANTECEDENCIA_MINIMA_DIAS = 10
 
 export const AVISO_ABERTURA = {
   titulo: 'Antecedência mínima de 10 dias',
-  texto: 'Pedidos com menos de 10 dias só seguem com ciência do solicitante. Urgências: fale com o setor de Eventos.',
+  texto: 'O prazo mínimo recomendado é de 10 dias de antecedência. Em caso excepcional, o pedido pode seguir. Urgências: fale com o setor de Eventos.',
   sl: 'Campus SL: (51) 8055-4958 (WhatsApp) · (51) 3591-1122 ramais 3309 e 3332',
   poa: 'Campus POA: (51) 9712-9241 (WhatsApp) · (51) 3591-1122 ramais 3870 e 3872',
 }
@@ -182,8 +182,9 @@ export const CABECALHOS_PROGRAMACAO = ['Nome da atividade', 'Data', 'Início', '
 export const CABECALHOS_CORPO_DOCENTE = ['RA (apenas alunos graduação)', 'Nome Completo', 'E-mail', 'Tipo de Participação', 'Carga horária'] as const
 
 export const AVISO_YOUTUBE = 'Por segurança, não informe senhas aqui — a chave/acesso da transmissão é alinhada diretamente com a equipe técnica.'
-export const AVISO_LISTA_CPF = 'A lista com nome e CPF dos participantes externos deve ser enviada até 72h antes do evento.'
 export const AVISO_EVEN3 = 'Para certificação de trabalhos, a submissão deve ser feita no Even3.'
+export const AJUDA_PUBLICO_EXTERNO = 'Opcional. Se não houver público externo, deixe em branco (será considerado 0).'
+export const AVISO_CC_ACADEMICO = 'O Centro de Custo será solicitado à Gerência Acadêmica na triagem.'
 export const LINK_DIVULGACAO = 'http://solicitacoes.agexcom.com.br/'
 
 const simNao = [
@@ -220,6 +221,7 @@ export const INTAKE_FIELDS: IntakeField[] = [
   { id: 'centroCustosNumeroDescritivo', step: 2, label: 'Número e descritivo do Centro de Custos', type: 'text', required: true, section: 'Centro de Custos', showIf: { field: 'promocao', in: [...PROMOCAO_EXTERNA] } },
   { id: 'instituicaoCoorganizadora', step: 2, label: 'Nome da Instituição coorganizadora', type: 'text', required: true, section: 'Promoção', showIf: { field: 'promocao', in: [...PROMOCAO_EXTERNA] } },
   { id: 'centroCustosAutorizadoPor', step: 2, label: 'Centro de custos autorizado por', type: 'text', required: true, section: 'Centro de Custos', showIf: { field: 'promocao', in: [...PROMOCAO_EXTERNA] } },
+  { id: 'avisoGestao', step: 2, label: AVISO_CC_ACADEMICO, type: 'aviso', section: 'Centro de Custos' },
   { id: 'envolvimento', step: 2, label: 'Envolvimento com o evento', type: 'select', required: true, section: 'Envolvimento', options: opts(ENVOLVIMENTOS) },
   { id: 'organizadorNome', step: 2, label: 'Nome completo do organizador', type: 'text', section: 'Organizador', showIf: { field: 'envolvimento', equals: 'Estou apenas solicitando a reserva' } },
   { id: 'organizadorTelefone', step: 2, label: 'Telefone e/ou ramal do organizador', type: 'tel', required: true, section: 'Organizador', showIf: { field: 'envolvimento', equals: 'Estou apenas solicitando a reserva' } },
@@ -257,8 +259,8 @@ export const INTAKE_FIELDS: IntakeField[] = [
   { id: 'dataDesmontagem', step: 3, label: 'Data da desmontagem', type: 'date', required: true, section: 'Montagem', showIf: { field: 'precisaMontagem', equals: 'Sim' } },
   { id: 'horaDesmontagem', step: 3, label: 'Horário da desmontagem', type: 'time', required: true, section: 'Montagem', showIf: { field: 'precisaMontagem', equals: 'Sim' } },
   { id: 'descricao', step: 3, label: 'Breve descrição do evento/atividade', type: 'textarea', required: true, section: 'Evento' },
-  { id: 'publicoEstimado', step: 3, label: 'Expectativa total de participantes (internos e externos)', type: 'number', required: true, section: 'Público' },
-  { id: 'participantesExternos', step: 3, label: 'Número previsto de participantes externos', type: 'number', required: true, section: 'Público', help: AVISO_LISTA_CPF },
+  { id: 'participantesInternos', step: 3, label: 'Participantes internos', type: 'number', required: true, section: 'Público' },
+  { id: 'participantesExternos', step: 3, label: 'Participantes externos', type: 'number', section: 'Público', help: AJUDA_PUBLICO_EXTERNO },
   { id: 'transmissaoVia', step: 3, label: 'Transmissão via', type: 'select', required: true, section: 'Transmissão', options: [{ value: 'Microsoft Teams', label: 'Microsoft Teams' }, { value: 'YouTube', label: 'YouTube' }], showIf: { field: 'formato', equals: 'Híbrido' } },
   { id: 'youtubeCanalUrl', step: 3, label: 'Informe o canal/URL do YouTube', type: 'text', required: true, section: 'Transmissão', showIf: [{ field: 'formato', equals: 'Híbrido' }, { field: 'transmissaoVia', equals: 'YouTube' }] },
   { id: 'avisoYoutube', step: 3, label: AVISO_YOUTUBE, type: 'aviso', section: 'Transmissão', showIf: [{ field: 'formato', equals: 'Híbrido' }, { field: 'transmissaoVia', equals: 'YouTube' }] },
@@ -266,7 +268,7 @@ export const INTAKE_FIELDS: IntakeField[] = [
   { id: 'controleAcesso', step: 3, label: 'Controle de acesso dos participantes', type: 'select', required: true, section: 'Acesso', options: opts(CONTROLES_ACESSO) },
   { id: 'coffee', step: 3, label: 'Coffee break / coquetel?', type: 'simnao', required: true, section: 'Acesso', options: simNao },
   { id: 'coffeeHorario', step: 3, label: 'Horário do coffee break/coquetel', type: 'time', required: true, section: 'Acesso', showIf: { field: 'coffee', equals: 'Sim' } },
-  { id: 'fornecedores', step: 3, label: 'Fornecedores e parceiros que acessarão o espaço', type: 'fornecedores', section: 'Fornecedores', help: 'Opcional. Empresa, funcionários, RG, modelo/placa e horário previsto de chegada.' },
+  { id: 'fornecedores', step: 3, label: 'Fornecedores e parceiros que acessarão o espaço', type: 'fornecedores', section: 'Fornecedores', help: 'Opcional. Informe empresa, funcionários que acessarão o espaço, CPF ou CNPJ e horário previsto de chegada.' },
   { id: 'criarSite', step: 3, label: 'Deseja criar o site para inscrição e divulgação do evento?', type: 'simnao', required: true, section: 'Site', options: simNao, help: 'Apenas para eventos organizados pela Unisinos.', showIf: { field: 'promocao', in: [...PROMOCAO_INTERNA] } },
 
   { id: 'siteCobranca', step: 4, label: 'Inscrição gratuita ou paga', type: 'select', required: true, section: 'Site do evento', options: opts(['Gratuito', 'Pago']) },
@@ -294,15 +296,11 @@ export const INTAKE_FIELDS: IntakeField[] = [
   { id: 'dataDivulgacaoDivisoes', step: 4, label: 'Data de divulgação das divisões de apresentações', type: 'date', required: true, section: 'Submissão de trabalho', showIf: { field: 'possuiSubmissao', equals: 'Sim' } },
   { id: 'cartaOrientador', step: 4, label: 'Precisa apresentar carta de orientador?', type: 'simnao', required: true, section: 'Submissão de trabalho', options: simNao, showIf: { field: 'possuiSubmissao', equals: 'Sim' } },
 
-  { id: 'necessidadeOrcamento', step: 5, label: 'Necessidade de orçamentação/contratação?', type: 'simnao', required: true, section: 'Finais', options: simNao },
-  { id: 'descricaoOrcamento', step: 5, label: 'Descreva sua necessidade', type: 'textarea', required: true, section: 'Finais', showIf: { field: 'necessidadeOrcamento', equals: 'Sim' } },
-  { id: 'pecasDivulgacao', step: 5, label: 'Peças para divulgação do evento', type: 'textarea', required: true, section: 'Finais', help: 'Solicite as peças em ' },
+  { id: 'necessidadeOrcamento', step: 5, label: 'Precisa de orçamento ou contratação de serviços extras?', type: 'simnao', required: true, section: 'Finais', options: simNao },
+  { id: 'descricaoOrcamento', step: 5, label: 'Descreva o que precisa (opcional)', type: 'textarea', section: 'Finais', showIf: { field: 'necessidadeOrcamento', equals: 'Sim' } },
+  { id: 'precisaDivulgacao', step: 5, label: 'Precisa de peças para divulgação do evento?', type: 'simnao', section: 'Finais', options: simNao },
+  { id: 'pecasDivulgacao', step: 5, label: 'Peças para divulgação do evento', type: 'textarea', section: 'Finais', help: 'Opcional. Se precisar, solicite as peças no link abaixo.', showIf: { field: 'precisaDivulgacao', equals: 'Sim' } },
   { id: 'linkDivulgacao', step: 5, label: LINK_DIVULGACAO, type: 'link', href: LINK_DIVULGACAO, section: 'Finais' },
-  { id: 'centroCusto', step: 5, label: 'Centro de Custo (CC)', type: 'text', required: true, section: 'Custos', showIf: [{ field: 'tipoAprovacao', equals: 'solicitante' }, { field: 'promocao', in: [...PROMOCAO_INTERNA] }], help: 'Você deve saber qual CC será utilizado.' },
-  { id: 'aprovadorCustoNome', step: 5, label: 'Quem está aprovando esse custo (nome)', type: 'text', required: true, section: 'Custos', showIf: [{ field: 'tipoAprovacao', equals: 'solicitante' }, { field: 'promocao', in: [...PROMOCAO_INTERNA] }] },
-  { id: 'aprovadorCustoSetor', step: 5, label: 'Setor de quem aprova o custo', type: 'text', required: true, section: 'Custos', showIf: [{ field: 'tipoAprovacao', equals: 'solicitante' }, { field: 'promocao', in: [...PROMOCAO_INTERNA] }] },
-  { id: 'aprovadorCustoEmail', step: 5, label: 'E-mail de quem aprova o custo', type: 'email', required: true, section: 'Custos', showIf: [{ field: 'tipoAprovacao', equals: 'solicitante' }, { field: 'promocao', in: [...PROMOCAO_INTERNA] }] },
-  { id: 'avisoGestao', step: 5, label: 'Este tipo segue para aprovação da Gestão Acadêmica. O Centro de Custo é registrado na aprovação.', type: 'aviso', section: 'Custos', showIf: { field: 'tipoAprovacao', equals: 'gestao_academica' } },
   { id: 'enviarEmailConfirmacao', step: 5, label: 'Enviar-me e-mail de confirmação', type: 'checkbox', section: 'Envio' },
   { id: 'confirmacaoEnvio', step: 5, label: 'Confirmo que as informações estão corretas', type: 'checkbox', required: true, section: 'Envio' },
 ]
@@ -328,10 +326,7 @@ export function fieldVisible(field: IntakeField, answers: IntakeAnswers): boolea
     if (unidadeAcademica(unidade)) return false
     if (exigeCcDiretoNasRespostas(answers)) return true
   }
-  if ((field.id === 'centroCusto' || field.id.startsWith('aprovadorCusto') || field.id === 'avisoGestao') && unidadeAcademica(unidade)) {
-    return field.id === 'avisoGestao'
-  }
-  if (field.id === 'avisoGestao' && unidadeAcademica(unidade)) return true
+  if (field.id === 'avisoGestao') return unidadeAcademica(unidade)
   if (!field.showIf) return true
   const rules = Array.isArray(field.showIf) ? field.showIf : [field.showIf]
   return rules.every((rule) => regraAtende(rule, answers))

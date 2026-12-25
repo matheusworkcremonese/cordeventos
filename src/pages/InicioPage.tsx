@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react'
 import { DetailDrawer } from '../components/DetailDrawer'
 import { formatDateBR } from '../lib/dates'
 import {
-  alertasHome,
   carregarLembretes,
   eventosOperacao,
   eventosProdutor,
@@ -36,6 +35,7 @@ import { alertasDoEvento } from '../services/alerts'
 import { useNavigate } from 'react-router-dom'
 import { eventoNoCampus } from '../lib/campusPreferencia'
 import { SeletorCampus } from '../components/SeletorCampus'
+import { AlertasResumo } from '../components/AlertasResumo'
 import { useCampusPreferido } from '../hooks/useCampusPreferido'
 
 export function InicioPage() {
@@ -48,7 +48,6 @@ export function InicioPage() {
   const [novoLembrete, setNovoLembrete] = useState('')
   const navigate = useNavigate()
   const [campus, setCampus] = useCampusPreferido()
-  const [alertasAbertos, setAlertasAbertos] = useState(false)
   const visiveis = widgetsVisiveis(layout)
 
   useEffect(() => {
@@ -69,7 +68,6 @@ export function InicioPage() {
   const pendencias = useMemo(() => pendenciasDoProdutor(sessao, solicitacoesCampus), [sessao, solicitacoesCampus])
   const fila = useMemo(() => filaAguardandoProdutor(solicitacoesCampus), [solicitacoesCampus])
   const semOperacao = useMemo(() => eventosSemOperacaoProximaSemana({ ...state, solicitacoes: solicitacoesCampus }), [state, solicitacoesCampus])
-  const alertas = useMemo(() => alertasHome({ ...state, solicitacoes: solicitacoesCampus }), [state, solicitacoesCampus])
   const indicadores = useMemo(() => indicadoresHome(solicitacoesCampus), [solicitacoesCampus])
   const ferias = feriasAtivas(state.pessoas)
 
@@ -89,7 +87,7 @@ export function InicioPage() {
       <div className={`home-grid cols-${layout.colunas}`} data-testid="home-grid" data-colunas={layout.colunas}>
         {visiveis.map((widget) => (
           <section key={widget} className={`card home-card ${layout.larguras[widget] === 'largo' && layout.colunas > 1 ? 'largo' : ''}`} data-testid={`widget-${widget}`}>
-            <h2>{WIDGET_HOME_LABEL[widget]}</h2>
+            {widget !== 'alertas_operacionais' && <h2>{WIDGET_HOME_LABEL[widget]}</h2>}
             {widget === 'minha_escala' && (
               <>
                 <p className="muted">{escala.cincoxdois.label}{podeVerBh(sessao) ? ` · banco da semana ${escala.bancoSemana} · acumulado ${escala.bancoAcumulado}` : ''}</p>
@@ -139,30 +137,17 @@ export function InicioPage() {
               <ListaEventos itens={semOperacao} vazio="A próxima semana já tem operação definida." extra={(evento) => `${formatDateBR(evento.data)} · ${evento.localNome}`} onAbrir={setAberto} />
             )}
             {widget === 'alertas_operacionais' && (
-              alertas.length ? (
-                <div className="stack" data-testid="alertas-inicio">
-                  <div className="row">
-                    {alertas.length > 3 && (
-                      <span className="badge alertas-qtd" data-testid="alertas-inicio-quantidade">
-                        {alertas.length} alertas{!alertasAbertos ? ` · +${alertas.length - 3} ocultos` : ''}
-                      </span>
-                    )}
-                    {alertas.length > 3 && (
-                      <button className="btn secondary" type="button" data-testid="expandir-alertas-inicio" onClick={() => setAlertasAbertos((v) => !v)}>
-                        {alertasAbertos ? 'Minimizar' : 'Expandir / Minimizar'}
-                      </button>
-                    )}
-                  </div>
-                  <ul className="home-list">
-                    {alertas.slice(0, alertasAbertos ? alertas.length : 3).map((alerta) => (
-                      <li key={alerta.id}>
-                        <strong>{alerta.titulo}</strong>
-                        <span>{alerta.detalhe}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ) : <p className="muted">Nenhum alerta ativo.</p>
+              <AlertasResumo
+                eventos={solicitacoesCampus}
+                bufferMontagemMin={state.bufferMontagemMin}
+                bufferDesmontagemMin={state.bufferDesmontagemMin}
+                pessoas={state.pessoas}
+                escala={state.escala}
+                onAbrir={setAberto}
+                campusFiltro={campus}
+                mostrarVazio
+                embutido
+              />
             )}
             {widget === 'lembretes_gestao' && (
               <div className="stack">

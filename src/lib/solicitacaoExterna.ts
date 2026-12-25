@@ -1,4 +1,7 @@
-import type { Campus, Formato, Solicitacao } from '../types'
+import { localPorNome } from '../data/catalogs'
+import { textoFornecedores } from './fornecedores'
+import { quantidadeOpcional, totalPrevistoParticipantes } from './publicoEvento'
+import type { Campus, Formato, LinhaFornecedor, Solicitacao } from '../types'
 
 export interface PedidoExterno {
   empresa: string
@@ -10,13 +13,37 @@ export interface PedidoExterno {
   data: string
   horaInicio: string
   horaFim: string
-  publico: number
+  publico: number | ''
+  publicoInterno?: number | ''
   formato: Formato
   montagem: boolean
   montagemDetalhe: string
   fornecedores: string
+  fornecedorEmpresa?: string
+  fornecedorFuncionarios?: string
+  fornecedorCpfCnpj?: string
+  fornecedorHorario?: string
   coffee: boolean
   observacoes: string
+}
+
+export function publicoExternoDoPedido(pedido: PedidoExterno): number {
+  return quantidadeOpcional(pedido.publico)
+}
+
+export function totalPublicoExterno(pedido: PedidoExterno): number {
+  return totalPrevistoParticipantes(pedido.publicoInterno, pedido.publico)
+}
+
+export function fornecedorDoPedido(pedido: PedidoExterno): LinhaFornecedor | null {
+  const linha: LinhaFornecedor = {
+    empresa: pedido.fornecedorEmpresa?.trim() || '',
+    funcionarios: pedido.fornecedorFuncionarios?.trim() || '',
+    cpfCnpj: pedido.fornecedorCpfCnpj?.trim() || '',
+    horarioChegada: pedido.fornecedorHorario?.trim() || '',
+  }
+  if (!linha.empresa && !linha.funcionarios && !linha.cpfCnpj && !linha.horarioChegada) return null
+  return linha
 }
 
 export function validarPedidoExterno(pedido: PedidoExterno): string | null {
@@ -27,12 +54,17 @@ export function validarPedidoExterno(pedido: PedidoExterno): string | null {
   if (pedido.campus !== 'SL' && pedido.campus !== 'POA') return 'Escolha o campus.'
   if (!pedido.espaco.trim()) return 'Informe o espaço pretendido.'
   if (!pedido.data || !pedido.horaInicio || !pedido.horaFim) return 'Informe data e horários.'
-  if (!pedido.publico || pedido.publico < 1) return 'Informe a estimativa de público.'
+  if (!publicoExternoDoPedido(pedido) || publicoExternoDoPedido(pedido) < 1) return 'Informe o público externo.'
   return null
 }
 
 export function montarSolicitacaoExterna(pedido: PedidoExterno, protocolo: string): Solicitacao {
   const agora = new Date().toISOString()
+  const local = localPorNome(pedido.espaco.trim())
+  const internos = quantidadeOpcional(pedido.publicoInterno)
+  const externos = publicoExternoDoPedido(pedido)
+  const fornecedor = fornecedorDoPedido(pedido)
+  const fornecedoresTexto = textoFornecedores(fornecedor ? [fornecedor] : pedido.fornecedores)
   return {
     id: crypto.randomUUID(),
     protocolo,
@@ -44,9 +76,11 @@ export function montarSolicitacaoExterna(pedido: PedidoExterno, protocolo: strin
     horaInicio: pedido.horaInicio,
     horaFim: pedido.horaFim,
     montagemInicio: pedido.montagem ? pedido.horaInicio : undefined,
-    localId: 'loc-001',
+    localId: local?.id ?? 'loc-001',
     localNome: pedido.espaco.trim(),
-    publicoEstimado: pedido.publico,
+    publicoEstimado: totalPublicoExterno(pedido),
+    participantesInternos: internos,
+    participantesExternos: externos,
     formato: pedido.formato,
     solicitanteId: `externo-${pedido.email.trim().toLowerCase()}`,
     solicitanteNome: pedido.responsavel.trim(),
@@ -62,13 +96,16 @@ export function montarSolicitacaoExterna(pedido: PedidoExterno, protocolo: strin
     precisaMobiliario: pedido.montagem,
     mobiliarioSolicitado: false,
     origem: 'externo',
+    fornecedores: fornecedor ? [fornecedor] : undefined,
     respostas: {
       empresa: pedido.empresa,
       telefone: pedido.telefone,
       montagemDetalhe: pedido.montagemDetalhe,
-      fornecedoresTexto: pedido.fornecedores,
+      fornecedoresTexto,
       coffee: pedido.coffee ? 'Sim' : 'Não',
       observacoes: pedido.observacoes,
+      participantesInternos: internos,
+      participantesExternos: externos,
     },
     criadoEm: agora,
     atualizadoEm: agora,

@@ -98,6 +98,8 @@ export async function montarWorkbookGestaoAcademica(sol: Solicitacao): Promise<E
     ['Horário', `${sol.horaInicio} às ${sol.horaFim}`],
     ['Local', sol.localNome],
     ['Público estimado', String(sol.publicoEstimado)],
+    ['Participantes internos', String(sol.participantesInternos ?? '—')],
+    ['Participantes externos', String(sol.participantesExternos ?? 0)],
     ['Solicitante', sol.solicitanteNome],
     ['E-mail', sol.solicitanteEmail],
     ['Unidade', sol.unidade],

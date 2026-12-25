@@ -12,7 +12,6 @@ import { podeCriarEventoDireto } from '../lib/visibilidade'
 import { useSessao } from '../hooks/useStore'
 import { useNavigate } from 'react-router-dom'
 import { eventoNoCampus } from '../lib/campusPreferencia'
-import { eventoOcorreEm } from '../lib/diasEvento'
 import { SeletorCampus } from '../components/SeletorCampus'
 import { useCampusPreferido } from '../hooks/useCampusPreferido'
 
@@ -50,12 +49,6 @@ export function AgendaPage() {
   const semana = startOfWeekMonday(cursor)
   const diasSemana = Array.from({ length: 7 }, (_, i) => addDays(semana, i))
   const campusFiltro = campus
-  const eventosAlertas = useMemo(() => {
-    if (vista === 'diaria') return eventos.filter((e) => eventoOcorreEm(e, cursor))
-    if (vista === 'semanal') return eventos.filter((e) => diasSemana.some((dia) => eventoOcorreEm(e, dia)))
-    const prefix = `${year}-${String(month + 1).padStart(2, '0')}`
-    return eventos.filter((e) => e.data.startsWith(prefix) || (e.diasExtras ?? []).some((dia) => dia.data.startsWith(prefix)) || (e.subatividades ?? []).some((s) => s.data.startsWith(prefix)))
-  }, [eventos, vista, cursor, diasSemana, year, month])
 
   function abrir(item: Solicitacao) {
     const pai = state.solicitacoes.find((s) => s.id === idEventoPai(item.id)) ?? item
@@ -100,12 +93,13 @@ export function AgendaPage() {
       </div>
       {conflitos.length > 0 && <div className="badge orange">{conflitos.length} conflito(s) de sala com buffer de montagem/desmontagem</div>}
       <AlertasResumo
-        eventos={eventosAlertas}
+        eventos={eventos}
         bufferMontagemMin={state.bufferMontagemMin}
         bufferDesmontagemMin={state.bufferDesmontagemMin}
         pessoas={state.pessoas}
         escala={state.escala}
         onAbrir={setAberto}
+        campusFiltro={campus}
       />
 
       {vista === 'mensal' && (

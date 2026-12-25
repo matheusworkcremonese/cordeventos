@@ -2,8 +2,12 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { catalogs, localPorId } from '../data/catalogs'
 import { locaisParaEquipe } from '../data/locaisInfo'
+import { PROMOCAO_DESCRITIVOS, PROMOCOES } from '../config/intakeSchema'
 import { DiasEventoEditor, separarDias } from '../components/DiasEventoEditor'
+import { AvisoAntecedencia } from '../components/AvisoAntecedencia'
+import { PainelPublico } from '../components/PainelPublico'
 import { PreviaLocal } from '../components/PreviaLocal'
+import { capacidadeDoLocal, quantidadeOpcional, totalPrevistoParticipantes } from '../lib/publicoEvento'
 import { proximoProtocolo, salvarSolicitacao } from '../services/store'
 import { useAppState, useSessao } from '../hooks/useStore'
 import { podeCriarEventoDireto } from '../lib/visibilidade'
@@ -19,7 +23,12 @@ export function NovoEventoPage() {
   const [localId, setLocalId] = useState(catalogs.locais.find((l) => l.nome === 'Sala CONSUN')?.id ?? catalogs.locais[0]?.id ?? '')
   const [tipo, setTipo] = useState('Institucional')
   const [produtorId, setProdutorId] = useState(sessao.papel === 'produtor' ? sessao.id : '')
+  const [promocao, setPromocao] = useState('')
+  const [participantesInternos, setParticipantesInternos] = useState<number | ''>('')
+  const [participantesExternos, setParticipantesExternos] = useState<number | ''>('')
   const local = localPorId(localId)
+  const capacidade = capacidadeDoLocal(local)
+  const total = totalPrevistoParticipantes(participantesInternos, participantesExternos)
 
   if (!podeCriarEventoDireto(sessao)) {
     return <p>Seu perfil não cria evento direto. A demanda entra pela triagem.</p>
@@ -42,13 +51,16 @@ export function NovoEventoPage() {
       diasExtras: extras,
       localId: local?.id ?? 'loc-001',
       localNome: local?.nome ?? 'A definir',
-      publicoEstimado: 0,
+      publicoEstimado: total,
+      participantesInternos: quantidadeOpcional(participantesInternos),
+      participantesExternos: quantidadeOpcional(participantesExternos),
       formato: 'Presencial',
       solicitanteId: sessao.id,
       solicitanteNome: sessao.nome,
       solicitanteEmail: sessao.email,
       unidade: 'Eventos',
       cursoArea: 'Equipe',
+      promocao: promocao || undefined,
       nivelAtencao: 'normal',
       janelaAntes: 1,
       janelaDepois: 0,
@@ -97,6 +109,16 @@ export function NovoEventoPage() {
             </select>
             {local && <PreviaLocal local={local} />}
           </div>
+          <div className="field" style={{ gridColumn: '1 / -1' }}>
+            <label htmlFor="novo-evento-promocao">Promoção</label>
+            <select id="novo-evento-promocao" data-testid="novo-evento-promocao" value={promocao} onChange={(e) => setPromocao(e.target.value)}>
+              <option value="">Selecione</option>
+              {PROMOCOES.map((item) => <option key={item} value={item}>{item}</option>)}
+            </select>
+            {promocao && PROMOCAO_DESCRITIVOS[promocao] && (
+              <div className="callout-promocao" data-testid="promocao-descritivo">{PROMOCAO_DESCRITIVOS[promocao]}</div>
+            )}
+          </div>
           <div className="field"><label>Produtor responsável</label>
             <select value={produtorId} onChange={(e) => setProdutorId(e.target.value)}>
               <option value="">Aguardando produtor</option>
@@ -105,6 +127,19 @@ export function NovoEventoPage() {
           </div>
         </div>
         <DiasEventoEditor dias={dias} onChange={setDias} />
+        <AvisoAntecedencia datas={dias.map((dia) => dia.data)} informativo />
+        <div className="grid-2">
+          <div className="field">
+            <label htmlFor="novo-evento-internos">Participantes internos</label>
+            <input id="novo-evento-internos" type="number" value={participantesInternos === '' ? '' : participantesInternos} onChange={(e) => setParticipantesInternos(e.target.value === '' ? '' : Number(e.target.value))} />
+          </div>
+          <div className="field">
+            <label htmlFor="novo-evento-externos">Participantes externos</label>
+            <input id="novo-evento-externos" type="number" value={participantesExternos === '' ? '' : participantesExternos} onChange={(e) => setParticipantesExternos(e.target.value === '' ? '' : Number(e.target.value))} />
+            <span className="help">Opcional. Se não houver público externo, deixe em branco (será considerado 0).</span>
+          </div>
+        </div>
+        <PainelPublico total={total} capacidade={capacidade} />
         <div className="acoes-pagina">
           <button className="btn" type="button" data-testid="criar-evento" onClick={criar}>Criar evento</button>
         </div>

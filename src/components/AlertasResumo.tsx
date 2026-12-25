@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { eventoNoCampus, type FiltroCampus } from '../lib/campusPreferencia'
 import { alertasDaLista, type TipoAlerta } from '../services/alerts'
 import type { EscalaDia, Pessoa, Solicitacao } from '../types'
 
@@ -15,6 +16,14 @@ const TIPOS: { id: TipoAlerta | ''; label: string }[] = [
   { id: 'montagem', label: 'Montagem' },
 ]
 
+export function severidadeAlerta(tipo: TipoAlerta): 'alta' | 'media' | 'baixa' {
+  if (tipo === 'conflito' || tipo === 'duplicidade' || tipo === 'tecnico') return 'alta'
+  if (tipo === 'limpeza' || tipo === 'mobiliario' || tipo === 'operacao' || tipo === 'montagem') return 'media'
+  return 'baixa'
+}
+
+const SEVERIDADE_LABEL = { alta: 'Alta', media: 'Média', baixa: 'Baixa' } as const
+
 export function AlertasResumo({
   eventos,
   bufferMontagemMin,
@@ -23,6 +32,9 @@ export function AlertasResumo({
   escala,
   onAbrir,
   recolhidoPorPadrao = true,
+  campusFiltro = '',
+  mostrarVazio = false,
+  embutido = false,
 }: {
   eventos: Solicitacao[]
   bufferMontagemMin: number
@@ -31,23 +43,33 @@ export function AlertasResumo({
   escala?: EscalaDia[]
   onAbrir: (evento: Solicitacao) => void
   recolhidoPorPadrao?: boolean
+  campusFiltro?: FiltroCampus
+  mostrarVazio?: boolean
+  embutido?: boolean
 }) {
   const [filtro, setFiltro] = useState<TipoAlerta | ''>('')
   const [expandido, setExpandido] = useState(!recolhidoPorPadrao)
+  const eventosCampus = useMemo(
+    () => eventos.filter((evento) => eventoNoCampus(evento, campusFiltro)),
+    [eventos, campusFiltro],
+  )
   const alertas = useMemo(
-    () => alertasDaLista(eventos, bufferMontagemMin, bufferDesmontagemMin, { pessoas, escala }),
-    [eventos, bufferMontagemMin, bufferDesmontagemMin, pessoas, escala],
+    () => alertasDaLista(eventosCampus, bufferMontagemMin, bufferDesmontagemMin, { pessoas, escala }),
+    [eventosCampus, bufferMontagemMin, bufferDesmontagemMin, pessoas, escala],
   )
   const ordem: Record<TipoAlerta, number> = { duplicidade: 0, limpeza: 1, mobiliario: 2, conflito: 3, aula: 4, operacao: 5, tecnico: 6, montagem: 7, relatorio: 8 }
   const visiveis = (filtro ? alertas.filter((a) => a.tipo === filtro) : alertas)
     .slice()
     .sort((a, b) => ordem[a.tipo] - ordem[b.tipo])
-  if (!alertas.length) return null
+  const mostrarCampus = !campusFiltro
+  if (!alertas.length) {
+    return mostrarVazio ? <p className="muted" data-testid="alertas-resumo">Nenhum alerta ativo.</p> : null
+  }
 
   const limite = expandido ? Math.max(8, visiveis.length) : 3
   const ocultos = Math.max(0, visiveis.length - Math.min(limite, visiveis.length))
   return (
-    <div className={`card stack alertas-resumo ${expandido ? '' : 'recolhido'}`} data-testid="alertas-resumo">
+    <div className={`${embutido ? '' : 'card '}stack alertas-resumo ${expandido ? '' : 'recolhido'}`} data-testid="alertas-resumo" data-campus={campusFiltro || 'Todos'}>
       <div className="row" style={{ justifyContent: 'space-between' }}>
         <div className="row">
           <strong>Alertas</strong>
@@ -77,11 +99,17 @@ export function AlertasResumo({
       </div>
       <div className="stack alertas-lista">
         {visiveis.slice(0, limite).map((a) => {
-          const evento = eventos.find((e) => e.id === a.eventoId)
+          const evento = eventosCampus.find((e) => e.id === a.eventoId)
+          const severidade = severidadeAlerta(a.tipo)
           return (
-            <button key={a.id} className="suggest cell-btn" type="button" onClick={() => evento && onAbrir(evento)}>
+            <button key={a.id} className={`suggest cell-btn alerta-item ${severidade}`} type="button" data-testid="alerta-item" onClick={() => evento && onAbrir(evento)}>
+              <div className="row alerta-meta">
+                <span className={`badge alerta-severidade ${severidade}`}>{SEVERIDADE_LABEL[severidade]}</span>
+                {mostrarCampus && evento && <span className="badge" data-testid="alerta-campus">{evento.campus}</span>}
+                <strong className="alerta-codigo">{evento?.protocolo}</strong>
+              </div>
               <strong>{a.titulo}</strong>
-              <div className="motivo">{evento?.protocolo} · {evento?.nomeEvento} — {a.detalhe}</div>
+              <div className="alerta-descricao">{evento?.nomeEvento} — {a.detalhe}</div>
             </button>
           )
         })}
