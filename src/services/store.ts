@@ -10,6 +10,7 @@ import { marcarLimpezaAposUltimoEvento } from '../lib/limpezaLocal'
 import { normalizarItemRider } from '../lib/riderVoltagem'
 import { aplicarAlocacaoEquipe, aplicarRemocaoEquipe, type PapelEquipeEvento } from '../lib/equipeEvento'
 import type { AppState, ControleFormatura, ControleGrandeEvento, FichaLocal, ModeloInformativo, Pessoa, Solicitacao } from '../types'
+import { reiniciarChecklistDemo } from '../lib/checklistEvento'
 
 const KEY = 'cordeventos-v2-state-v6'
 
@@ -102,6 +103,7 @@ export function subscribe(listener: () => void): () => void {
 
 export function resetDemo() {
   state = criarEstadoDemo()
+  reiniciarChecklistDemo()
   persist()
 }
 

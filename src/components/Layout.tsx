@@ -14,6 +14,9 @@ import { simularSessaoExpirada } from './SessaoIntranetOverlay'
 const TITLES: Record<string, string> = {
   '/': 'Início',
   '/inicio': 'Início',
+  '/minha-agenda': 'Minha Agenda',
+  '/eventos': 'Eventos',
+  '/checklist': 'Checklist',
   '/novo-evento': 'Novo Evento',
   '/equipe/solicitar': 'Solicitar',
   '/fila': 'Fila / Fluxo',

@@ -43,11 +43,12 @@ describe('rascunho e sessão Intranet + MFA', () => {
 })
 
 describe('guias mobile por cargo', () => {
-  it('mostra Início, Agenda, Escala e Locais para técnico e deixa o restante em Mais', () => {
+  it('mostra os 4 atalhos fixos e deixa Locais do técnico em Mais', () => {
     const state = criarEstadoDemo()
     const tecnico = state.pessoas.find((pessoa) => pessoa.id === 'eq-16')!
     const mobile = navegacaoMobileEquipe(tecnico)
-    expect(mobile.principais.map((item) => item.label)).toEqual(['Início', 'Agenda', 'Escala', 'Locais / Técnica'])
+    expect(mobile.principais.map((item) => item.label)).toEqual(['Minha Agenda', 'Eventos', 'Checklist'])
+    expect(mobile.mais.some((item) => item.to === '/locais')).toBe(true)
     expect(mobile.mais.some((item) => item.to === '/fila')).toBe(false)
     expect(mobile.mais.some((item) => item.to === '/cadastros')).toBe(false)
   })
@@ -56,9 +57,10 @@ describe('guias mobile por cargo', () => {
     const state = criarEstadoDemo()
     const adriano = state.pessoas.find((pessoa) => pessoa.id === 'eq-adriano')!
     const mobile = navegacaoMobileEquipe(adriano)
-    expect(mobile.principais.map((item) => item.to)).toEqual(['/inicio', '/agenda', '/escala', '/locais'])
+    expect(mobile.principais.map((item) => item.to)).toEqual(['/minha-agenda', '/eventos', '/checklist'])
     expect(mobile.mais.some((item) => item.to === '/cadastros')).toBe(true)
     expect(mobile.mais.some((item) => item.to === '/novo-evento')).toBe(true)
     expect(mobile.mais.some((item) => item.to === '/fila')).toBe(true)
+    expect(mobile.mais.some((item) => item.label === 'Escala completa')).toBe(true)
   })
 })

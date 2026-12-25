@@ -20,6 +20,7 @@ import { EquipeAlocada } from './EquipeAlocada'
 import { IndicadorLimpezaLocal } from './IndicadorLimpezaLocal'
 import { DuplicidadeModal } from './DuplicidadeModal'
 import { possiveisDuplicatas } from '../services/alerts'
+import { ChecklistNotasSecao } from './ChecklistNotasSecao'
 
 export function DetailDrawer({ item, onClose, pagina = false }: { item: Solicitacao; onClose: () => void; pagina?: boolean }) {
   const navigate = useNavigate()
@@ -131,7 +132,7 @@ export function DetailDrawer({ item, onClose, pagina = false }: { item: Solicita
   return (
     <>
       {!pagina && <div className="drawer-backdrop" onClick={onClose} />}
-      <aside className={pagina ? 'card stack evento-pagina' : 'drawer'} role="dialog" aria-label="Detalhe do evento">
+      <aside className={pagina ? 'card stack evento-pagina tela-mobile-polegar' : 'drawer'} role="dialog" aria-label="Detalhe do evento">
         <div className="row" style={{ justifyContent: 'space-between' }}>
           <span className="badge">{atual.protocolo}{atual.reservaId ? ` · [${atual.reservaId}]` : ''}</span>
           <button className="btn ghost" type="button" onClick={onClose}>{pagina ? 'Voltar' : 'Fechar'}</button>
@@ -146,6 +147,7 @@ export function DetailDrawer({ item, onClose, pagina = false }: { item: Solicita
         <span className={`badge ${atual.status === 'aguardando_produtor' ? 'orange' : atual.status === 'cancelado' || atual.status === 'adiado' || atual.status === 'transferido' ? 'amarelo' : ''}`} data-testid="status-evento">{STATUS_LABEL[atual.status]}</span>
         {interno && <EquipeAlocada evento={atual} />}
         {interno && atual.localId && <IndicadorLimpezaLocal localId={atual.localId} referencia={atual} />}
+        {interno && <ChecklistNotasSecao eventoId={atual.id} />}
 
         {interno && (
           <div className="row" style={{ marginTop: 14 }}>

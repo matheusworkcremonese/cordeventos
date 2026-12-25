@@ -538,6 +538,10 @@ button.week-cell { overflow: visible; }
 .bottom-nav { display: none; }
 .filtros-toggle { display: none; }
 .dias-semana-mobile { display: none; }
+.zona-polegar { display: none; }
+.controles-topo-desktop { display: flex; flex-direction: column; gap: 8px; }
+.folha-backdrop { display: none; }
+.folha-inferior { display: none; }
 
 .sessao-expirada {
   position: fixed;
@@ -646,17 +650,20 @@ button.week-cell { overflow: visible; }
   .filtros-toggle { display: inline-flex; align-items: center; min-height: 44px; }
   .filtros-bloco .filters { display: none; }
   .filtros-bloco .filters.aberto { display: flex; }
+  .drawer-backdrop { z-index: 60; }
   .drawer, .modal {
-    top: 0;
+    top: auto;
     left: 0;
     right: 0;
-    bottom: 0;
+    bottom: calc(84px + env(safe-area-inset-bottom));
     width: 100%;
-    height: 100%;
-    max-height: 100%;
+    height: auto;
+    max-height: calc(100vh - 196px);
     transform: none;
-    border-radius: 0;
-    padding: calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));
+    border-radius: 18px 18px 0 0;
+    padding: 16px 16px 20px;
+    overflow: auto;
+    box-shadow: 0 -12px 40px rgba(20,27,64,0.16);
   }
   .escala-grid { display: none; }
   .escala-semana-scroll { overflow-x: auto; max-width: 100%; }
@@ -714,4 +721,94 @@ button.week-cell { overflow: visible; }
   .seletor-campus .btn { flex: 1 1 calc(33% - 8px); white-space: normal; min-width: 0; }
   .home-grid, .home-grid.cols-2, .home-grid.cols-3, .home-grid.cols-4 { grid-template-columns: 1fr; }
   .locais-grid { grid-template-columns: 1fr; }
+  .controles-topo-desktop { display: none; }
+  .checklist-add-desktop { display: none; }
+  .tela-mobile-polegar { padding-bottom: 188px; }
+  .content:has(.tela-mobile-polegar) { padding-bottom: calc(188px + env(safe-area-inset-bottom)); }
+  .zona-polegar {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: calc(58px + env(safe-area-inset-bottom));
+    z-index: 34;
+    background: #F6F8FB;
+    border-top: 1px solid var(--linha);
+    padding: 8px 10px;
+    max-width: 100%;
+  }
+  .abas-polegar { display: flex; gap: 6px; width: 100%; }
+  .abas-polegar .btn, .zona-polegar .btn {
+    flex: 1 1 0;
+    min-height: 44px;
+    min-width: 0;
+    padding-left: 6px;
+    padding-right: 6px;
+    white-space: normal;
+  }
+  .folha-backdrop, .mais-sheet-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(20,27,64,0.45);
+    z-index: 60;
+    display: flex;
+    align-items: flex-end;
+  }
+  .folha-inferior, .mais-sheet {
+    width: 100%;
+    background: white;
+    border-radius: 18px 18px 0 0;
+    margin-bottom: calc(84px + env(safe-area-inset-bottom));
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: calc(100vh - 196px);
+    overflow: auto;
+  }
+  .mais-item, .folha-inferior .btn, .folha-inferior select, .folha-inferior input, .mais-sheet select {
+    min-height: 44px;
+    width: 100%;
+  }
+  .mes-pessoa .cal-cell, .mes-dia { min-height: 44px; }
+}
+
+.checklist-linha { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.checklist-check {
+  min-height: 44px;
+  min-width: 44px;
+  border: 1px solid var(--linha);
+  border-radius: 10px;
+  background: white;
+  font-weight: 700;
+  cursor: pointer;
+}
+.checklist-check.on { background: #E8F6EE; color: #1F7A4D; }
+.mes-dia { text-align: left; cursor: pointer; }
+.mes-dia.tem-turno { background: #EEF2FA; }
+.mes-dia.tem-folga { background: #F7F8FB; }
+.mes-dia.tem-evento { box-shadow: inset 0 0 0 2px #21409A; }
+.ponto-evento { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #FE4900; margin-top: 4px; }
+
+@media (min-width: 769px) {
+  .folha-backdrop {
+    display: flex;
+    position: fixed;
+    inset: 0;
+    background: rgba(20,27,64,0.28);
+    z-index: 45;
+    align-items: center;
+    justify-content: center;
+  }
+  .folha-inferior {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: min(480px, calc(100% - 32px));
+    background: white;
+    border-radius: 16px;
+    padding: 18px;
+  }
 }

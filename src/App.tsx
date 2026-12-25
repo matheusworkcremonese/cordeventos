@@ -18,6 +18,15 @@ import { InicioPage } from './pages/InicioPage'
 import { RelatoriosPage } from './pages/RelatoriosPage'
 import { SolicitarPage } from './pages/SolicitarPage'
 import { SessaoIntranetOverlay } from './components/SessaoIntranetOverlay'
+import { MinhaAgendaPage } from './pages/MinhaAgendaPage'
+import { EventosMobilePage } from './pages/EventosMobilePage'
+import { ChecklistPage } from './pages/ChecklistPage'
+import { destinoInicialEquipe } from './lib/navegacaoMobile'
+
+function EntradaInicial() {
+  const largura = typeof window !== 'undefined' ? window.innerWidth : 1280
+  return <Navigate to={destinoInicialEquipe(largura)} replace />
+}
 
 export default function App() {
   return (
@@ -29,8 +38,11 @@ export default function App() {
       <Route path="/solicitar" element={<PortaSolicitante><SolicitarPage /></PortaSolicitante>} />
       <Route path="/meus-pedidos" element={<PortaSolicitante><MeusPedidosPage /></PortaSolicitante>} />
       <Route element={<Layout />}>
-        <Route path="/" element={<Navigate to="/inicio" replace />} />
+        <Route path="/" element={<EntradaInicial />} />
         <Route path="/inicio" element={<InicioPage />} />
+        <Route path="/minha-agenda" element={<MinhaAgendaPage />} />
+        <Route path="/eventos" element={<EventosMobilePage />} />
+        <Route path="/checklist" element={<ChecklistPage />} />
         <Route path="/novo-evento" element={<NovoEventoPage />} />
         <Route path="/evento/:id" element={<EventoPage />} />
         <Route path="/equipe/solicitar" element={<SolicitarPage />} />

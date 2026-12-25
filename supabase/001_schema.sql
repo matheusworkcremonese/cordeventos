@@ -785,3 +785,47 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON formatura_formandos TO authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON grande_evento_orcamentos TO authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON grande_evento_rms TO authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON grande_evento_emails TO authenticated;
+
+-- Checklist e notas vinculados aos eventos. solicitacao_id usa text, como as demais tabelas de evento do app.
+CREATE TABLE IF NOT EXISTS evento_checklist_itens (
+  id text PRIMARY KEY,
+  solicitacao_id text NOT NULL,
+  colaborador_id text NOT NULL REFERENCES perfis(id),
+  texto text NOT NULL,
+  concluido boolean NOT NULL DEFAULT false,
+  criado_em timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_evento_checklist_sol ON evento_checklist_itens (solicitacao_id);
+CREATE INDEX IF NOT EXISTS idx_evento_checklist_colab ON evento_checklist_itens (colaborador_id);
+
+CREATE TABLE IF NOT EXISTS evento_notas (
+  id text PRIMARY KEY,
+  solicitacao_id text NOT NULL,
+  colaborador_id text NOT NULL REFERENCES perfis(id),
+  texto text NOT NULL,
+  criado_em timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_evento_notas_sol ON evento_notas (solicitacao_id);
+CREATE INDEX IF NOT EXISTS idx_evento_notas_colab ON evento_notas (colaborador_id);
+
+ALTER TABLE evento_checklist_itens ENABLE ROW LEVEL SECURITY;
+ALTER TABLE evento_notas ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS evento_checklist_select ON evento_checklist_itens;
+CREATE POLICY evento_checklist_select ON evento_checklist_itens FOR SELECT TO authenticated
+  USING (public.papel_atual() IN ('coordenador', 'produtor', 'tecnico', 'responsavel_escala', 'gestao_academica'));
+DROP POLICY IF EXISTS evento_checklist_write ON evento_checklist_itens;
+CREATE POLICY evento_checklist_write ON evento_checklist_itens FOR ALL TO authenticated
+  USING (public.papel_atual() IN ('coordenador', 'produtor', 'tecnico', 'responsavel_escala'))
+  WITH CHECK (public.papel_atual() IN ('coordenador', 'produtor', 'tecnico', 'responsavel_escala'));
+
+DROP POLICY IF EXISTS evento_notas_select ON evento_notas;
+CREATE POLICY evento_notas_select ON evento_notas FOR SELECT TO authenticated
+  USING (public.papel_atual() IN ('coordenador', 'produtor', 'tecnico', 'responsavel_escala', 'gestao_academica'));
+DROP POLICY IF EXISTS evento_notas_write ON evento_notas;
+CREATE POLICY evento_notas_write ON evento_notas FOR ALL TO authenticated
+  USING (public.papel_atual() IN ('coordenador', 'produtor', 'tecnico', 'responsavel_escala'))
+  WITH CHECK (public.papel_atual() IN ('coordenador', 'produtor', 'tecnico', 'responsavel_escala'));
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON evento_checklist_itens TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON evento_notas TO authenticated;
