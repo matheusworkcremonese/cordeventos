@@ -13,6 +13,23 @@ export function eventoExcedeJornada(pessoa: Pessoa, eventos: { horaInicio: strin
   return duracaoEventosMin(eventos) > pessoa.horarioPadrao.cargaDiariaMin
 }
 
+export function jornadaExcedeCargaPadrao(hsDiariasMin: number, cargaDiariaMin: number): boolean {
+  return hsDiariasMin > cargaDiariaMin
+}
+
+export function precisaSugerirColega(opts: {
+  hsDiariasMin: number
+  cargaDiariaMin: number
+  eventoLongo: boolean
+  horaExtra: boolean
+  orientacaoIntervalo: boolean
+}): boolean {
+  return opts.eventoLongo
+    || opts.horaExtra
+    || opts.orientacaoIntervalo
+    || jornadaExcedeCargaPadrao(opts.hsDiariasMin, opts.cargaDiariaMin)
+}
+
 export function intervaloSobrepoeEvento(
   saida1: string,
   entrada2: string,

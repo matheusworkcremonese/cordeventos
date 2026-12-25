@@ -105,8 +105,8 @@ export function AgendaPage() {
       {vista === 'mensal' && (
         <div>
           <h2 className="agenda-mes">{MESES[month]} {year}</h2>
-          <div className="cal-grid">
-            {['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'].map((d) => <div key={d} className="muted">{d}</div>)}
+          <div className="cal-grid grade-calendario">
+            {['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'].map((d) => <div key={d} className="cal-head cabecalho-datas">{d}</div>)}
             {monthMatrix(year, month).map((dia) => {
               const feriado = feriadoEm(dia, campusFiltro)
               const doDia = itensDoDia(dia)
@@ -129,9 +129,9 @@ export function AgendaPage() {
       )}
 
       {vista === 'semanal' && (
-        <div className="week-grid">
-          <div className="week-head">Local</div>
-          {diasSemana.map((d) => <div key={d} className="week-head">{weekdayShort(d)} {d.slice(8)}</div>)}
+        <div className="week-grid grade-calendario">
+          <div className="week-head cabecalho-datas">Local</div>
+          {diasSemana.map((d) => <div key={d} className="week-head cabecalho-datas">{weekdayShort(d)} {d.slice(8)}</div>)}
           {[...new Set(diasSemana.flatMap((d) => itensDoDia(d).map((e) => e.localNome)))].map((local) => (
             <div key={local} style={{ display: 'contents' }}>
               <div className="week-name">{local}</div>

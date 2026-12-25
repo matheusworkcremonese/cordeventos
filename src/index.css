@@ -34,6 +34,7 @@ h1, h2, h3, .display {
   display: grid;
   grid-template-columns: 248px 1fr;
   min-height: 100vh;
+  overflow: visible;
 }
 
 .sidebar {
@@ -72,7 +73,7 @@ h1, h2, h3, .display {
 
 .sidebar-foot { margin-top: auto; font-size: 12px; color: rgba(255,255,255,0.65); }
 
-.main { display: flex; flex-direction: column; min-width: 0; }
+.main { display: flex; flex-direction: column; min-width: 0; overflow: visible; }
 .topbar {
   display: flex;
   justify-content: space-between;
@@ -83,11 +84,11 @@ h1, h2, h3, .display {
   border-bottom: 1px solid var(--linha);
 }
 .topbar h1 { font-size: 28px; color: var(--azul-fundo); }
-.content { padding: 24px 28px 48px; }
+.content { padding: 24px 28px 48px; overflow: visible; }
 
 .muted { color: var(--muted); }
 .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
-.stack { display: flex; flex-direction: column; gap: 16px; }
+.stack { display: flex; flex-direction: column; gap: 16px; overflow: visible; }
 
 .card {
   background: white;
@@ -116,7 +117,14 @@ h1, h2, h3, .display {
 .btn.alert { background: var(--laranja); }
 .btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
-.table-wrap { overflow: auto; background: white; border: 1px solid var(--linha); border-radius: 16px; }
+.table-wrap { overflow-x: clip; overflow-y: visible; background: white; border: 1px solid var(--linha); border-radius: 16px; }
+.table-wrap thead th {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  background: #FFFFFF;
+  border-bottom: 2px solid #141B40;
+}
 table { width: 100%; border-collapse: collapse; }
 th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--linha); font-size: 14px; }
 th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
@@ -328,8 +336,30 @@ tr.clickable:hover { background: #F8FAFD; }
 details.card summary { cursor: pointer; font-weight: 650; }
 .drawer { width: min(520px, 100%); }
 
-.week-grid { display: grid; grid-template-columns: 160px repeat(7, 1fr); gap: 6px; }
+.week-grid { display: grid; grid-template-columns: 160px repeat(7, 1fr); gap: 6px; overflow: visible; }
 .escala-grid { grid-template-columns: 210px repeat(7, 1fr); }
+.grade-calendario { overflow: visible; }
+.cabecalho-datas,
+.cal-head {
+  position: sticky;
+  top: 0;
+  z-index: 8;
+  background: #FFFFFF;
+  border-bottom: 2px solid #141B40;
+}
+.cal-head {
+  color: var(--muted);
+  font-weight: 700;
+  padding: 8px 6px;
+  min-height: 0;
+}
+.aviso-bh-faixa {
+  margin: 0;
+  padding: 8px 0 4px;
+  color: var(--muted);
+  font-size: 13px;
+  border-bottom: 1px solid var(--linha);
+}
 .week-name { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
 .linkish { border: 0; background: transparent; padding: 0; font-weight: 700; color: var(--azul-fundo); cursor: pointer; }
 .cell-btn { cursor: pointer; text-align: left; width: 100%; overflow: visible; }
@@ -499,7 +529,7 @@ button.week-cell { overflow: visible; }
   .grid-2, .grid-3 { grid-template-columns: 1fr; }
   .week-grid { display: none; }
   .escala-mobile { display: flex; flex-direction: column; gap: 8px; }
-  .table-wrap { overflow-x: auto; }
+  .table-wrap { overflow-x: auto; overflow-y: visible; }
   .steps { display: flex; }
   .step { min-width: 140px; }
   .filters select { max-width: 100%; }

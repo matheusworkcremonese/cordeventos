@@ -22,7 +22,7 @@ import { atualizarSolicitacao, upsertEscala } from '../services/store'
 import { useAppState } from '../hooks/useStore'
 import { eventoNoCampus, type FiltroCampus } from '../lib/campusPreferencia'
 import { textoAbonoFolgaObrigatoria } from '../lib/cltEscala'
-import { eventoExcedeJornada, orientacaoCoberturaIntervalo, sugerirSegundoColaborador } from '../lib/escalaCobertura'
+import { eventoExcedeJornada, orientacaoCoberturaIntervalo, precisaSugerirColega, sugerirSegundoColaborador } from '../lib/escalaCobertura'
 import { CODIGO_ESCALA_LABEL, type CodigoEscala, type Pessoa, type TurnoEscala } from '../types'
 
 const CODIGOS = Object.entries(CODIGO_ESCALA_LABEL) as [CodigoEscala, string][]
@@ -94,7 +94,14 @@ export function EscalaDiaModal({
   const cargas = cargasContinuasDoProdutor(atual.id, data, state.solicitacoes)
   const sobrepoe = eventosSobrepostos(selecionados)
   const eventoLongo = eventoExcedeJornada(atual, selecionados)
-  const segundo = eventoLongo || orientacaoIntervalo
+  const jornadaExcede = precisaSugerirColega({
+    hsDiariasMin: metricas.hsDiariasMin,
+    cargaDiariaMin: atual.horarioPadrao.cargaDiariaMin,
+    eventoLongo,
+    horaExtra: horaExtraEventos,
+    orientacaoIntervalo: Boolean(orientacaoIntervalo),
+  })
+  const segundo = jornadaExcede
     ? sugerirSegundoColaborador({ pessoa: atual, data, pessoas: state.pessoas, escala: state.escala, eventos: state.solicitacoes })
     : null
   const abono = textoAbonoFolgaObrigatoria(atual, data)
@@ -244,7 +251,6 @@ export function EscalaDiaModal({
               <div className="field">
                 <label>BH Liberado (min)</label>
                 <input type="number" value={bhLiberadoMin} disabled={!gestor} onChange={(e) => { setBhLiberadoMin(Number(e.target.value)); persistir({ bhLiberadoMin: Number(e.target.value) }) }} />
-                <span className="badge" data-testid="aviso-bh-totvs">{AVISO_BH_TOTVS}</span>
                 {atual.bhLiberadoSabado && <button className="btn secondary" type="button" disabled={!gestor} onClick={() => { setBhLiberadoMin(60); persistir({ bhLiberadoMin: 60 }) }}>Atalho sábado 01:00</button>}
               </div>
             )}
@@ -264,27 +270,38 @@ export function EscalaDiaModal({
           </div>
         )}
 
+        {verBh && <p className="aviso-bh-faixa" data-testid="aviso-bh-totvs">{AVISO_BH_TOTVS}</p>}
         <div className="kpi-grid">
-          <div className="kpi"><span className="muted">Hs diárias</span><strong>{formatHorasPlanilha(metricas.hsDiariasMin)}</strong></div>
+          <div className="kpi"><span className="muted">Hs diárias</span><strong data-testid="hs-diarias">{formatHorasPlanilha(metricas.hsDiariasMin)}</strong></div>
           {verBh && <div className="kpi"><span className="muted">Horas a mais</span><strong>{formatHorasPlanilha(metricas.horasAMaisMin)}</strong></div>}
           {verBh && <div className="kpi"><span className="muted">HE 100%</span><strong>{formatHorasPlanilha(metricas.he100Min)}</strong></div>}
           <div className="kpi"><span className="muted">Total Descanso</span><strong className={metricas.alertaDescanso ? 'entrada-abrir' : ''}>{metricas.descansoMin == null ? '—' : formatHorasPlanilha(metricas.descansoMin)}</strong></div>
           {verBh && <div className="kpi"><span className="muted">Impacto no banco</span><strong data-testid="impacto-banco">{formatMinutos(saldo.saldoMin)}</strong></div>}
-          {verBh && <span className="badge">{AVISO_BH_TOTVS}</span>}
           <div className="kpi"><span className="muted">Presença</span><strong>{formatDuracao(saldo.presencaMin)}</strong></div>
         </div>
         {alertaEventos && <div className="badge red" data-testid="alerta-descanso-eventos">{alertaEventos}</div>}
-        {(horaExtraEventos || eventoLongo) && <div className="badge orange" data-testid="hora-extra-eventos">Hora extra: o evento é mais longo que a jornada do colaborador.</div>}
+        {(horaExtraEventos || eventoLongo || jornadaExcede) && <div className="badge orange" data-testid="hora-extra-eventos">Hora extra: o evento é mais longo que a jornada do colaborador.</div>}
         {orientacaoIntervalo && <div className="notice" data-testid="orientacao-intervalo">{orientacaoIntervalo}</div>}
         {segundo && (
           <div className="suggest" data-testid="sugestao-segundo-colaborador">
             <strong>Sugestão: {segundo.apelido}</strong>
-            <div className="motivo">Mesmo cargo e campus, livre neste dia, para cobrir a jornada ou o intervalo.</div>
+            <div className="motivo">Mesmo cargo e campus, livre neste dia, para cobrir o evento ou dividir a jornada.</div>
             {gestor && selecionados[0] && (
-              <button className="btn secondary" type="button" data-testid="adicionar-segundo-colaborador" onClick={() => {
-                const pai = state.solicitacoes.find((s) => s.id === idEventoPai(selecionados[0].id)) ?? selecionados[0]
-                atualizarSolicitacao(pai.id, { equipeExecucaoIds: vincularEventoDia(pai, segundo.id, true) })
-              }}>+ Adicionar {segundo.apelido}</button>
+              <div className="row">
+                <button className="btn" type="button" data-testid="adicionar-segundo-colaborador" onClick={() => {
+                  const pai = state.solicitacoes.find((s) => s.id === idEventoPai(selecionados[0].id)) ?? selecionados[0]
+                  atualizarSolicitacao(pai.id, { equipeExecucaoIds: vincularEventoDia(pai, segundo.id, true) })
+                  const diaColega = state.escala.find((item) => item.pessoaId === segundo.id && item.data === data)
+                  if (diaColega) upsertEscala({ ...diaColega, eventoIds: Array.from(new Set([...(diaColega.eventoIds ?? []), pai.id])) })
+                }}>Alocar {segundo.apelido} na cobertura</button>
+                <button className="btn secondary" type="button" data-testid="transferir-segundo-colaborador" onClick={() => {
+                  const pai = state.solicitacoes.find((s) => s.id === idEventoPai(selecionados[0].id)) ?? selecionados[0]
+                  const comColega = { ...pai, equipeExecucaoIds: vincularEventoDia(pai, segundo.id, true) }
+                  atualizarSolicitacao(pai.id, { equipeExecucaoIds: vincularEventoDia(comColega, atual.id, false) })
+                  const diaColega = state.escala.find((item) => item.pessoaId === segundo.id && item.data === data)
+                  if (diaColega) upsertEscala({ ...diaColega, eventoIds: Array.from(new Set([...(diaColega.eventoIds ?? []), pai.id])) })
+                }}>Transferir cobertura para {segundo.apelido}</button>
+              </div>
             )}
           </div>
         )}
@@ -298,7 +315,7 @@ export function EscalaDiaModal({
           <strong>Eventos do dia</strong>
           {gestor && (
             <button className="btn secondary" type="button" data-testid="ajustar-pelos-eventos" onClick={() => {
-              const jornada = jornadaPelosEventos(atual, data, selecionados, state.escala)
+              const jornada = jornadaPelosEventos(atual, data, selecionados, state.escala, { entrada1 })
               if (!jornada) return
               setCodigo('trabalho')
               setEntrada1(jornada.entrada1)

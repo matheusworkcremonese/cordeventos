@@ -251,6 +251,14 @@ export function criarEstadoDemo(): AppState {
       cursoArea: 'Administração', unidade: 'DGRAD',
       nivelAcompanhamento: 'Apenas no início',
     }),
+    base({
+      id: 'sol-22', protocolo: 'CE-2027-0022', status: 'confirmado', tipo: 'Institucional',
+      nomeEvento: 'Recital noturno no Anfiteatro', data: '2027-08-19', campus: 'SL',
+      localNome: 'Sala de Concertos', publicoEstimado: 220, horaInicio: '20:00', horaFim: '22:00',
+      tecnicoResponsavelId: pessoaId('Matheus'),
+      equipeExecucaoIds: [pessoaId('Matheus')],
+      nivelAcompanhamento: 'Técnico',
+    }),
   ]
 
   const pessoas = equipeCatalogo.map((p) => completarAcesso({ ...p, horarioPadrao: horarioDemo(p) }))

@@ -121,9 +121,9 @@ export function EscalaPage() {
 
       {vista === 'semanal' && (
         <>
-          <div className="week-grid escala-grid">
-            <div className="week-head">Pessoa</div>
-            {dias.map((d) => <div key={d} className="week-head">{weekdayShort(d)} {d.slice(8)}</div>)}
+          <div className="week-grid escala-grid grade-calendario" data-testid="escala-grade">
+            <div className="week-head cabecalho-datas">Pessoa</div>
+            {dias.map((d) => <div key={d} className="week-head cabecalho-datas">{weekdayShort(d)} {d.slice(8)}</div>)}
             {equipe.map((p) => {
               const regra = avaliar5x2(p, state.escala, dias)
               const banco = bancoAcumuladoMin(p, state.escala)
