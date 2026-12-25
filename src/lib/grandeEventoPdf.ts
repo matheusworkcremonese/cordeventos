@@ -1,5 +1,6 @@
 import { STATUS_LABEL, type ControleGrandeEvento, type Pessoa, type Solicitacao } from '../types'
 import { formatDateBR } from './dates'
+import { badgeStatusPdf, classeStatusPdf, CSS_IMPRESSAO_PB } from './pdfImpressao'
 
 function escapar(texto: string): string {
   return texto
@@ -37,18 +38,18 @@ export function htmlGrandeEventoPdf(
 ): string {
   const produtor = pessoas.find((p) => p.id === evento.produtorResponsavelId)?.nome || 'A definir'
   const resumo = resumoExecutivoGrandeEvento(evento, controle)
-  const orcamentos = controle.orcamentos.map((item) => `
-    <tr>
+  const orcamentos = controle.orcamentos.map((item, indice) => `
+    <tr class="zebra-${indice % 2 === 0 ? 'impar' : 'par'} ${classeStatusPdf(item.status) === 'status-negativo' ? 'linha-negativa' : ''}">
       <td>${escapar(item.item)}</td>
       <td>${escapar(item.fornecedor || '—')}</td>
       <td>${escapar(dinheiro(item.valor))}</td>
-      <td>${escapar(item.status)}</td>
+      <td>${badgeStatusPdf(escapar(item.status))}</td>
     </tr>`).join('')
-  const rms = controle.rms.map((item) => `
-    <tr>
+  const rms = controle.rms.map((item, indice) => `
+    <tr class="zebra-${indice % 2 === 0 ? 'impar' : 'par'} ${classeStatusPdf(item.status) === 'status-negativo' ? 'linha-negativa' : ''}">
       <td>${escapar(item.numeroRm)}</td>
       <td>${escapar(item.fornecedor || '—')}</td>
-      <td>${escapar(item.status)}</td>
+      <td>${badgeStatusPdf(escapar(item.status))}</td>
     </tr>`).join('')
 
   return `<!doctype html>
@@ -63,14 +64,12 @@ export function htmlGrandeEventoPdf(
     main { padding: 24px 28px 40px; }
     h1 { margin: 0 0 8px; font-size: 26px; }
     h2 { margin: 22px 0 8px; font-size: 16px; }
-    table { width: 100%; border-collapse: collapse; margin-bottom: 8px; }
-    th, td { border: 1px solid #d5dbe8; padding: 8px; text-align: left; font-size: 13px; }
-    th { background: #f4f7fd; }
     .muted { color: #5c6578; }
-    .resumo { background: #f6f8fb; border-radius: 8px; padding: 12px 14px; }
+    .resumo { background: #E5E7EB; border: 1px solid #9CA3AF; border-radius: 8px; padding: 12px 14px; }
     dl { display: grid; grid-template-columns: 180px 1fr; gap: 6px 12px; }
     dt { color: #5c6578; }
     dd { margin: 0; }
+    ${CSS_IMPRESSAO_PB}
   </style>
 </head>
 <body>

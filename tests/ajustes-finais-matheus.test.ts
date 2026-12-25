@@ -14,7 +14,7 @@ const formandos: FormandoFormatura[] = [
 ]
 
 function nomesNoPdf(html: string): string[] {
-  return [...html.matchAll(/<tr>\s*<td>([^<]+)<\/td>/g)].map((item) => item[1])
+  return [...html.matchAll(/<tr[^>]*>\s*<td>([^<]+)<\/td>/g)].map((item) => item[1])
 }
 
 describe('PDF dos formandos', () => {

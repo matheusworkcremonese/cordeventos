@@ -1,6 +1,7 @@
-import type { FormandoFormatura, OrdenacaoFormandos, Solicitacao } from '../types'
+import type { FormandoFormatura, OrdenacaoFormandos, Solicitacao, StatusFormando } from '../types'
 import { formatDateBR } from './dates'
 import { completarFormando, ordenarFormandos, ROTULO_ORDENACAO_FORMANDOS } from './formandos'
+import { CSS_IMPRESSAO_PB } from './pdfImpressao'
 
 function escapar(texto: string): string {
   return texto
@@ -8,6 +9,18 @@ function escapar(texto: string): string {
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;')
+}
+
+export function rotuloStatusFormando(status: StatusFormando): string {
+  if (status === 'Presente') return '✓ Presente'
+  if (status === 'Cancelado') return '✕ Cancelado'
+  return '○ Pendente'
+}
+
+export function classeStatusFormando(status: StatusFormando): string {
+  if (status === 'Presente') return 'status-presente'
+  if (status === 'Cancelado') return 'status-cancelado'
+  return 'status-pendente'
 }
 
 export function contagemStatusFormandos(formandos: FormandoFormatura[]): Record<FormandoFormatura['status'], number> {
@@ -26,12 +39,12 @@ export function htmlFormandosPdf(
 ): string {
   const ordenados = ordenarFormandos(formandos, ordem)
   const contagem = contagemStatusFormandos(formandos)
-  const linhas = ordenados.map((item) => `
-    <tr>
+  const linhas = ordenados.map((item, indice) => `
+    <tr class="zebra-${indice % 2 === 0 ? 'impar' : 'par'} ${item.status === 'Cancelado' ? 'linha-cancelada' : ''}">
       <td>${escapar(item.nome)}</td>
       <td>${escapar(item.turma || '—')}</td>
       <td>${escapar(item.musica || '—')}</td>
-      <td>${escapar(item.status)}</td>
+      <td><span class="status-badge ${classeStatusFormando(item.status)}">${rotuloStatusFormando(item.status)}</span></td>
     </tr>`).join('')
 
   return `<!doctype html>
@@ -45,10 +58,8 @@ export function htmlFormandosPdf(
     header p { margin: 4px 0 0; color: #d7dcf0; }
     main { padding: 24px 28px 40px; }
     h1 { margin: 0 0 8px; font-size: 26px; }
-    table { width: 100%; border-collapse: collapse; margin-top: 16px; }
-    th, td { border: 1px solid #d5dbe8; padding: 8px; text-align: left; font-size: 13px; }
-    th { background: #f4f7fd; }
     .muted { color: #5c6578; }
+    ${CSS_IMPRESSAO_PB}
   </style>
 </head>
 <body>

@@ -1,5 +1,6 @@
 import { normalizarItemRider } from './riderVoltagem'
 import { CATEGORIAS_RIDER, type ItemRiderLocal, type Local } from '../types'
+import { CSS_IMPRESSAO_PB } from './pdfImpressao'
 
 function escapar(texto: string): string {
   return texto
@@ -14,11 +15,11 @@ export function htmlRiderPdf(local: Local, descricao: string, fotoUrl: string, i
   const grupos = CATEGORIAS_RIDER.map((categoria) => {
     const linhas = normalizados.filter((item) => item.categoria === categoria)
     if (!linhas.length) return ''
-    const corpo = linhas.map((item) => `
-      <tr>
+    const corpo = linhas.map((item, indice) => `
+      <tr class="zebra-${indice % 2 === 0 ? 'impar' : 'par'}">
         <td>${escapar(item.equipamento)}</td>
         <td>${item.quantidade}</td>
-        <td>${escapar(item.voltagem || 'N/A')}</td>
+        <td><span class="badge-pdf badge-voltagem">${escapar(item.voltagem || 'N/A')}</span></td>
         <td>${escapar(item.especificacao || '—')}</td>
         <td>${escapar(item.observacao || '—')}</td>
       </tr>`).join('')
@@ -43,10 +44,8 @@ export function htmlRiderPdf(local: Local, descricao: string, fotoUrl: string, i
     img { width: 100%; max-height: 220px; object-fit: cover; border-radius: 8px; background: #141B40; }
     h1 { margin: 16px 0 6px; font-size: 26px; }
     h2 { margin: 22px 0 8px; font-size: 16px; }
-    table { width: 100%; border-collapse: collapse; margin-bottom: 8px; }
-    th, td { border: 1px solid #d5dbe8; padding: 8px; text-align: left; font-size: 13px; }
-    th { background: #f4f7fd; }
     .muted { color: #5c6578; }
+    ${CSS_IMPRESSAO_PB}
   </style>
 </head>
 <body>
