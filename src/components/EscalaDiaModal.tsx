@@ -22,6 +22,7 @@ import { atualizarSolicitacao, upsertEscala } from '../services/store'
 import { useAppState } from '../hooks/useStore'
 import { eventoNoCampus, type FiltroCampus } from '../lib/campusPreferencia'
 import { textoAbonoFolgaObrigatoria } from '../lib/cltEscala'
+import { calcularCoberturaDupla, janelaCoberturaDupla } from '../lib/coberturaDupla'
 import { eventoExcedeJornada, orientacaoCoberturaIntervalo, precisaSugerirColega, sugerirSegundoColaborador } from '../lib/escalaCobertura'
 import { CODIGO_ESCALA_LABEL, type CodigoEscala, type Pessoa, type TurnoEscala } from '../types'
 
@@ -57,6 +58,8 @@ export function EscalaDiaModal({
   const [horaExtraEventos, setHoraExtraEventos] = useState(false)
   const [orientacaoIntervalo, setOrientacaoIntervalo] = useState<string | null>(null)
   const [copiadoAbono, setCopiadoAbono] = useState(false)
+  const [resumoCobertura, setResumoCobertura] = useState<string | null>(null)
+  const [avisoTerceiroApoio, setAvisoTerceiroApoio] = useState<string | null>(null)
 
   const eventos = eventosDoDia(data, state.solicitacoes.filter((evento) => eventoNoCampus(evento, campusFiltro)))
   const selecionados = eventos.filter((e) => {
@@ -105,6 +108,75 @@ export function EscalaDiaModal({
     ? sugerirSegundoColaborador({ pessoa: atual, data, pessoas: state.pessoas, escala: state.escala, eventos: state.solicitacoes })
     : null
   const abono = textoAbonoFolgaObrigatoria(atual, data)
+  const janelaDupla = selecionados.length
+    ? janelaCoberturaDupla({ entrada1, saidaFinal: saida2 || saida1, eventos: selecionados })
+    : null
+  const previaDupla = segundo && janelaDupla
+    ? calcularCoberturaDupla({
+      primeiro: atual,
+      segundo,
+      janelaInicio: janelaDupla.inicio,
+      janelaFim: janelaDupla.fim,
+      eventos: selecionados,
+    })
+    : null
+
+  function aplicarCoberturaDupla(colega: Pessoa, transferir: boolean) {
+    if (!selecionados[0] || !janelaDupla) return
+    const resultado = calcularCoberturaDupla({
+      primeiro: atual,
+      segundo: colega,
+      janelaInicio: janelaDupla.inicio,
+      janelaFim: janelaDupla.fim,
+      eventos: selecionados,
+    })
+    const pai = state.solicitacoes.find((s) => s.id === idEventoPai(selecionados[0].id)) ?? selecionados[0]
+    const equipe = transferir
+      ? vincularEventoDia({ ...pai, equipeExecucaoIds: vincularEventoDia(pai, colega.id, true) }, atual.id, false)
+      : vincularEventoDia(pai, colega.id, true)
+    atualizarSolicitacao(pai.id, { equipeExecucaoIds: equipe })
+
+    const gravarHorario = (pessoa: Pessoa, horario: typeof resultado.primeiro, manterEvento: boolean) => {
+      const dia = registroEfetivo(pessoa, data, state.escala)
+      upsertEscala({
+        ...dia,
+        id: dia.id || `${pessoa.id}-${data}`,
+        pessoaId: pessoa.id,
+        data,
+        tipo: 'turno',
+        status: 'trabalho',
+        codigo: 'trabalho',
+        turno: horario.entrada1 >= '12:00' ? 'T/N' : 'M/T',
+        turnoInicio: horario.entrada1,
+        turnoFim: horario.saida2,
+        entrada1: horario.entrada1,
+        saida1: horario.saida1,
+        entrada2: horario.entrada2,
+        saida2: horario.saida2,
+        intervaloMin: horario.intervaloMin,
+        intervaloManual: false,
+        horarioDiferenciado: true,
+        eventoIds: manterEvento ? Array.from(new Set([...(dia.eventoIds ?? []), pai.id])) : (dia.eventoIds ?? []).filter((id) => id !== pai.id),
+        campus: pessoa.campus === 'POA' ? 'POA' : 'SL',
+      })
+    }
+
+    if (!transferir) {
+      gravarHorario(atual, resultado.primeiro, true)
+      setCodigo('trabalho')
+      setEntrada1(resultado.primeiro.entrada1)
+      setSaida1(resultado.primeiro.saida1)
+      setEntrada2(resultado.primeiro.entrada2)
+      setSaida2(resultado.primeiro.saida2)
+      setIntervaloManual(false)
+      setIntervaloMin(resultado.primeiro.intervaloMin)
+      setHorarioDiferenciado(true)
+      setHoraExtraEventos(resultado.primeiro.extraMin > 0)
+    }
+    gravarHorario(colega, resultado.segundo, true)
+    setResumoCobertura(resultado.resumo)
+    setAvisoTerceiroApoio(resultado.aviso)
+  }
 
   function persistir(next?: Partial<{
     codigo: CodigoEscala
@@ -286,25 +358,18 @@ export function EscalaDiaModal({
           <div className="suggest" data-testid="sugestao-segundo-colaborador">
             <strong>Sugestão: {segundo.apelido}</strong>
             <div className="motivo">Mesmo cargo e campus, livre neste dia, para cobrir o evento ou dividir a jornada.</div>
+            {previaDupla && <div className="motivo" data-testid="previa-cobertura-dupla">{previaDupla.resumo}</div>}
+            {previaDupla?.aviso && <div className="badge orange" data-testid="aviso-terceiro-apoio">{previaDupla.aviso}</div>}
             {gestor && selecionados[0] && (
               <div className="row">
-                <button className="btn" type="button" data-testid="adicionar-segundo-colaborador" onClick={() => {
-                  const pai = state.solicitacoes.find((s) => s.id === idEventoPai(selecionados[0].id)) ?? selecionados[0]
-                  atualizarSolicitacao(pai.id, { equipeExecucaoIds: vincularEventoDia(pai, segundo.id, true) })
-                  const diaColega = state.escala.find((item) => item.pessoaId === segundo.id && item.data === data)
-                  if (diaColega) upsertEscala({ ...diaColega, eventoIds: Array.from(new Set([...(diaColega.eventoIds ?? []), pai.id])) })
-                }}>Alocar {segundo.apelido} na cobertura</button>
-                <button className="btn secondary" type="button" data-testid="transferir-segundo-colaborador" onClick={() => {
-                  const pai = state.solicitacoes.find((s) => s.id === idEventoPai(selecionados[0].id)) ?? selecionados[0]
-                  const comColega = { ...pai, equipeExecucaoIds: vincularEventoDia(pai, segundo.id, true) }
-                  atualizarSolicitacao(pai.id, { equipeExecucaoIds: vincularEventoDia(comColega, atual.id, false) })
-                  const diaColega = state.escala.find((item) => item.pessoaId === segundo.id && item.data === data)
-                  if (diaColega) upsertEscala({ ...diaColega, eventoIds: Array.from(new Set([...(diaColega.eventoIds ?? []), pai.id])) })
-                }}>Transferir cobertura para {segundo.apelido}</button>
+                <button className="btn" type="button" data-testid="adicionar-segundo-colaborador" onClick={() => aplicarCoberturaDupla(segundo, false)}>Alocar {segundo.apelido} na cobertura</button>
+                <button className="btn secondary" type="button" data-testid="transferir-segundo-colaborador" onClick={() => aplicarCoberturaDupla(segundo, true)}>Transferir cobertura para {segundo.apelido}</button>
               </div>
             )}
           </div>
         )}
+        {resumoCobertura && <div className="notice" data-testid="resumo-cobertura-dupla">{resumoCobertura}</div>}
+        {avisoTerceiroApoio && <div className="badge orange" data-testid="aviso-terceiro-apoio-aplicado">{avisoTerceiroApoio}</div>}
 
         {cargas.some((c) => c.nivel === 'alta') && (
           <div className="badge orange">Carga alta: cuidando de documentação de {cargas.find((c) => c.nivel === 'alta')?.eventoNome}</div>
